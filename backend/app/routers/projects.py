@@ -12,7 +12,6 @@ from ..models.project import Project
 from ..models.artifact import Artifact
 from ..models.history import ProjectRevision, AnalysisRun
 from ..schemas.project import ProjectOut, ProjectCreate
-from ..pipeline.analyzer import run_analysis_pipeline
 from ..services import history as service
 
 router = APIRouter(prefix='/projects', tags=['projects (compatibility)'])

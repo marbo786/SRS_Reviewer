@@ -10,7 +10,7 @@ from .core.database import engine
 from .core.config import get_settings
 from .core.request_limits import RequestSizeLimit
 from .routers import auth, projects, findings, traceability, dashboard, history as history_routes
-from .models import user, project, artifact, finding, traceability as trace_model, llm_log, score, session, history
+from .models import user, project, artifact, finding, traceability as trace_model, llm_log, score, session, history  # noqa: F401  (register models)
 
 settings = get_settings()
 

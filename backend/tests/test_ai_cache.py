@@ -1,4 +1,3 @@
-import json
 from datetime import timedelta
 import pytest
 from app.core.config import ai_run, get_settings

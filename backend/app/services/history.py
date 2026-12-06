@@ -1,10 +1,9 @@
 """Revision/run application services. Callers commit once per command."""
-from collections import Counter, defaultdict
+from collections import defaultdict
 from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
-import uuid
 from fastapi import HTTPException
 from sqlalchemy import update
 from ..core.config import get_settings, get_yaml_config
@@ -12,8 +11,7 @@ from ..core.time import utcnow, iso_utc
 from ..models.project import Project
 from ..models.artifact import Artifact
 from ..models.user import User
-from ..models.history import (ProjectRevision, AnalysisRun, RunFinding, RunTraceLink,
-    RunQualityScore, Requirement, UMLElement, ReviewDecision, AuditEvent, IdempotencyRecord)
+from ..models.history import (ProjectRevision, AnalysisRun, RunFinding, Requirement, UMLElement, ReviewDecision, AuditEvent, IdempotencyRecord)
 
 VERSIONS = {"parser": "2", "rules": "2", "rubric": "2", "report": "1", "ai": "4"}
 ACTIVE = {"queued", "running"}

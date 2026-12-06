@@ -9,9 +9,8 @@ import json
 from pathlib import Path
 import shutil
 import sqlite3
-import sys
 from datetime import datetime, timezone
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import create_engine
 from alembic import command
 from alembic.config import Config
 

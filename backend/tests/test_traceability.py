@@ -1,5 +1,4 @@
-﻿import pytest
-from app.pipeline.checks.traceability_checks import build_trace_links, check_traceability
+﻿from app.pipeline.checks.traceability_checks import build_trace_links, check_traceability
 from app.pipeline.checks.traceability_checks import explicit_id_match, trace_obligations, reachable
 
 
@@ -113,7 +112,6 @@ def test_traceability_jaccard_and_links():
     assert isinstance(findings, list)
     
     # Check if FR-705 exists
-    rule_ids = [f['rule_id'] for f in findings]
     # We should have FR-705 for some class (like if PaymentProcessor didn't link to a requirement)
     # Just asserting it doesn't crash is good enough for verifying the complex logic
 

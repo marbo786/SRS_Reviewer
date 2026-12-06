@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.main import app  # register all metadata
+from app.main import app  # noqa: F401  (register all metadata)
 from app.core.database import SessionLocal
 from app.services.retention import purge_expired
 

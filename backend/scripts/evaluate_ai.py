@@ -30,7 +30,7 @@ def main():
                   "unsafe_rewrites_blocked":rejected,"unsafe_rewrites_total":len(fixtures["unsafe_rewrites"]),
                   "limitation":"Candidate enumeration and lexical guards only; not model accuracy or production validation."}
         if args.live:
-            from app.main import app
+            from app.main import app  # noqa: F401  (register models)
             from app.core.database import Base, engine, SessionLocal
             from app.core.config import ai_run, get_settings
             from app.models.user import User

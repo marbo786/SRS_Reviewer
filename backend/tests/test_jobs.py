@@ -2,8 +2,7 @@ from datetime import timedelta
 import pytest
 from app.core.time import utcnow
 from app.models.user import User
-from app.models.project import Project
-from app.models.history import AnalysisRun, OutboxEvent, RunStage
+from app.models.history import OutboxEvent, RunStage
 from app.services import history, jobs
 
 

@@ -6,11 +6,10 @@ from contextlib import suppress
 from starlette.concurrency import run_in_threadpool
 from ..core.config import run_config, run_guard, ai_run, get_settings
 from ..core.database import SessionLocal
-from ..core.time import utcnow
 from ..models.project import Project
 from ..models.artifact import Artifact
 from ..models.history import AnalysisRun
-from ..services.history import ensure_revision, start_run, audit
+from ..services.history import ensure_revision, start_run
 from ..services.extraction import extract_artifact, source_evidence, read_bounded, merge_models
 from ..services.publication import publish_run
 from ..services import jobs
