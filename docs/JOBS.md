@@ -4,7 +4,7 @@ Starting analysis commits the run and its outbox event together. The API returns
 
 ## Supported execution modes
 
-- **Native local development:** SQLite plus `python -m app.jobs.worker` from `backend`. `run_backend.ps1` starts and stops this hidden worker with the API. A manual Uvicorn launch requires a separate worker terminal. The local worker polls the durable database and uses the same leases/checkpoints as Celery.
+- **Native local development:** SQLite plus `python -m app.jobs.worker` from `backend`. Run it in its own terminal beside Uvicorn; the API does not start it, and analyses stay queued until a worker is running. The local worker polls the durable database and uses the same leases/checkpoints as Celery.
 - **Shared/container development:** `docker compose up --build` starts PostgreSQL 16, Redis, one-shot migrations, API, Celery worker, dispatcher, and frontend. Celery runs in Linux containers, including on Windows hosts.
 
 The Compose stack now uses a separate PostgreSQL volume. It does not import or remove an existing local SQLite database. Continue native SQLite mode to work with existing local data. A transfer to PostgreSQL needs a separately rehearsed data migration; changing a connection string is not a transfer. Compose credentials are local-development defaults and the stack is not a production deployment template. Production hardening remains M8.

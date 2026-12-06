@@ -45,8 +45,8 @@ Comparisons preserve multiplicity: several missing sections or repeated conflict
 Archiving hides a project from the active list and makes it read-only. Restore re-enables editing. Deletion requires the exact project name, hides all project resources, and allows restoration for 30 days. Maintenance permanently removes expired soft deletions only when explicitly applied:
 
 ```powershell
-.\.venv313\Scripts\python.exe backend/scripts/purge_deleted.py
-.\.venv313\Scripts\python.exe backend/scripts/purge_deleted.py --apply
+python backend/scripts/purge_deleted.py
+python backend/scripts/purge_deleted.py --apply
 ```
 
 The default is a dry run. Review a backup before applying it. Purging removes dependent project records and checks all surviving artifact references before unlinking a file directly inside the configured upload root. It does not recursively delete directories or follow external file paths. Minimal purge audit events remain. No real project was purged during implementation.
@@ -56,8 +56,8 @@ The default is a dry run. Review a backup before applying it. Purging removes de
 Stop application/worker writes before backing up database and files together. SQLite backup uses the backup API; copied documents and database are hashed. Backups contain sensitive data and are ignored by Git.
 
 ```powershell
-.\.venv313\Scripts\python.exe backend/scripts/backup_rehearsal.py snapshot --database backend/srs_reviewer.db --uploads backend/uploads --destination backups/before-history
-.\.venv313\Scripts\python.exe backend/scripts/backup_rehearsal.py rehearse --backup backups/before-history --destination backups/history-rehearsal
+python backend/scripts/backup_rehearsal.py snapshot --database backend/srs_reviewer.db --uploads backend/uploads --destination backups/before-history
+python backend/scripts/backup_rehearsal.py rehearse --backup backups/before-history --destination backups/history-rehearsal
 ```
 
 Rehearsal restores into a new directory, maps restored file paths, upgrades only that copy, reconciles user records, ownership, original findings, table counts, and foreign keys. Missing files are reported; a successful schema migration does not reconstruct an unavailable source.

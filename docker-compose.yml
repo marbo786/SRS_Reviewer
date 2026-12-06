@@ -5,7 +5,6 @@ x-app: &app
   environment: &app-env
     DATABASE_URL: postgresql+psycopg://srs:srs_local_dev@postgres:5432/srs
     REDIS_URL: redis://redis:6379/0
-    JOB_BACKEND: celery
     UPLOAD_DIR: /app/uploads
   volumes:
     - uploads_data:/app/uploads

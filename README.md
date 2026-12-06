@@ -52,7 +52,7 @@ flowchart LR
     Review --> Next[New draft and comparison]
 ```
 
-React and TypeScript on the front, FastAPI behind a same-origin `/api` proxy. SQLAlchemy and Alembic handle the data. Docker runs Postgres, Redis and Celery; local dev uses SQLite and an in-process worker.
+React and TypeScript on the front, FastAPI behind a same-origin `/api` proxy. SQLAlchemy and Alembic handle the data. Docker runs Postgres, Redis and Celery; local dev uses SQLite and a separate polling worker process.
 
 Analysis runs are queued through a transactional outbox with worker leases, checkpoints, cancellation and recovery, so a failed new run never wipes the last good report. Review decisions and manual links are annotations and never silently change a published score.
 
@@ -81,7 +81,14 @@ python -m alembic upgrade head
 uvicorn app.main:app --port 8000
 ```
 
-In another terminal:
+In a second terminal, start the analysis worker. Without it, analyses stay queued:
+
+```bash
+cd backend
+python -m app.jobs.worker
+```
+
+In a third terminal:
 
 ```bash
 cd frontend

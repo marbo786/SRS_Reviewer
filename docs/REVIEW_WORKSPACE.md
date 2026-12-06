@@ -27,10 +27,10 @@ Tabs, search, severity, review state, trace status, selected source finding, com
 `scripts/generate_api_types.py` generates TypeScript schema types from the application's OpenAPI without a network dependency. Revision/run responses have explicit Pydantic response models. The client consumes generated types for those responses and for project/draft/requirement/review commands. Parser/report projections retain feature-specific interfaces because their versioned evidence dictionaries are heterogeneous. CI checks that generated types are current.
 
 ```powershell
-.\.venv313\Scripts\python.exe scripts/generate_api_types.py --check
-.\.venv313\Scripts\python.exe -m pytest backend/tests -q
+python scripts/generate_api_types.py --check
+python -m pytest backend/tests -q
 npm --prefix frontend run build
-.\.venv313\Scripts\python.exe scripts/check_http_local.py --browser
+python scripts/check_http_local.py --browser
 ```
 
 The HTTP/browser command creates disposable accounts, database, storage, API, worker, and Vite processes; it does not operate on the local user's projects. On Windows it requires process, temporary-file, and local-socket permissions.

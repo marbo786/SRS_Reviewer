@@ -1,5 +1,5 @@
 """Generate dependency-free TypeScript schema types from this application's OpenAPI.
-Run with .venv313/Scripts/python.exe scripts/generate_api_types.py [--check].
+Run with an activated virtual environment: python scripts/generate_api_types.py [--check].
 """
 from pathlib import Path
 import json
