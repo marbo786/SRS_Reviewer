@@ -1,15 +1,18 @@
+import { lazy } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import LoginPage from '@/pages/LoginPage'
 import RegisterPage from '@/pages/RegisterPage'
-import DashboardPage from '@/pages/DashboardPage'
-import ProjectsPage from '@/pages/ProjectsPage'
-import NewProjectPage from '@/pages/NewProjectPage'
-import ReportPage from '@/pages/ReportPage'
 import Layout from '@/components/Layout'
 import { useAuth } from '@/lib/auth'
 import RecoveryPage from '@/pages/RecoveryPage'
-import AccountPage from '@/pages/AccountPage'
-import DraftPage from '@/pages/DraftPage'
+
+// Signed-in pages load on demand so the sign-in screen stays light.
+const DashboardPage = lazy(() => import('@/pages/DashboardPage'))
+const ProjectsPage = lazy(() => import('@/pages/ProjectsPage'))
+const NewProjectPage = lazy(() => import('@/pages/NewProjectPage'))
+const ReportPage = lazy(() => import('@/pages/ReportPage'))
+const AccountPage = lazy(() => import('@/pages/AccountPage'))
+const DraftPage = lazy(() => import('@/pages/DraftPage'))
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const location = useLocation()

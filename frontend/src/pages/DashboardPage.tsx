@@ -1,16 +1,13 @@
 import { useProjects, useDashboard } from '@/lib/queries'
 import { apiError } from '@/lib/api'
-import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/lib/auth'
-import { dashboardApi, projectsApi } from '@/lib/api'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton, SkeletonTable } from '@/components/ui/skeleton'
 import { statusColor, formatRelativeDate, cn } from '@/lib/utils'
-import { Plus, ArrowRight, FileText, CheckCircle2, Clock2 } from 'lucide-react'
+import { Plus, ArrowRight, FileText } from 'lucide-react'
 
 interface DashboardStats {
   total_projects: number

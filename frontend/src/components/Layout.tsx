@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Menu, X, FileCheck2 } from 'lucide-react'
@@ -52,7 +52,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <aside className="hidden lg:block sticky top-0 h-screen w-60 shrink-0 border-r print:hidden">{navigation}</aside>
     <main id="main-content" tabIndex={-1} className="flex-1 min-w-0">
       <div className="workspace-content p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
-        {error && <p role="alert">{error}</p>}{children}
+        {error && <p role="alert">{error}</p>}<Suspense fallback={<p className="p-8" role="status">Loading…</p>}>{children}</Suspense>
       </div>
     </main>
   </div>
