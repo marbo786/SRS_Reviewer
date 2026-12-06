@@ -7,11 +7,10 @@ import { PrintReport } from '@/components/report/PrintReport'
 import { RevisionDiff } from '@/components/report/RevisionDiff'
 import { ProjectWorkspace } from '@/components/report/ProjectWorkspace'
 import { ManualTrace } from '@/components/report/ManualTrace'
-import { useState, useMemo, useRef } from 'react'
+import { useState, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams, Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { projectsApi, historyApi, apiError, RunSummary } from '@/lib/api'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { SearchInput } from '@/components/ui/input'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -19,27 +18,14 @@ import { Breadcrumbs } from '@/components/ui/page-header'
 import { Skeleton, SkeletonTable } from '@/components/ui/skeleton'
 import {
   cn,
-  severityColor,
-  severityBorderColor,
   statusColor,
-  traceStatusColor,
   formatDate,
 } from '@/lib/utils'
 import {
   Download,
-  Copy,
-  Check,
-  ChevronDown,
-  ChevronRight,
   ShieldAlert,
-  Link2,
   GitCompare,
-  BarChart2,
   Printer,
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  Info,
 } from 'lucide-react'
 
 import type { Project, Finding, TraceLink, CompareData, SuggestionDecision } from '@/components/report/types'
@@ -81,13 +67,13 @@ export default function ReportPage() {
     refetchIntervalInBackground: false,
   })
   const project = report.data?.project ?? null
-  const findings = report.data?.findings ?? []
+  const findings = useMemo(() => report.data?.findings ?? [], [report.data?.findings])
   const sources = Object.values(report.data?.snapshot?.extractions || {}).flatMap((extraction: any) => extraction.requirements || []) as SourceRequirement[]
   const warnings = (report.data?.snapshot?.warnings || []) as string[]
   const selectedFinding = findings.find(f => String(f.id) === params.get('finding'))
   const reviewFilter = params.get('review') || 'all'
   const [reviewBusy, setReviewBusy] = useState(false)
-  const traceLinks = report.data?.links ?? []
+  const traceLinks = useMemo(() => report.data?.links ?? [], [report.data?.links])
   const loading = report.isPending
   const updateParams = (values: Record<string, string>) => setParams(previous => { const next = new URLSearchParams(previous); Object.entries(values).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key)); return next }, { replace: true })
   const activeTab = params.get('tab') || 'overview'

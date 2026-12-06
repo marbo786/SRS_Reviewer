@@ -17,7 +17,6 @@ import {
   FileText,
   AlertCircle,
   FileCode,
-  Check,
 } from 'lucide-react'
 
 function formatFileSize(bytes: number): string {

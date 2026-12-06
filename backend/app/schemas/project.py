@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, field_validator, ConfigDict
-from typing import Optional, List, Literal
+from typing import Optional, Literal
 from datetime import datetime
 
 class ProjectCreate(BaseModel):

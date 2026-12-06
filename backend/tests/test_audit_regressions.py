@@ -1,5 +1,4 @@
 """Strict expected failures are removed as their corresponding fixes land."""
-import pytest
 from docx import Document
 from app.models.project import Project
 from app.models.user import User

@@ -2,11 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { historyApi } from '@/lib/api'
 import { useProjects } from '@/lib/queries'
 import { apiError } from '@/lib/api'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { projectsApi } from '@/lib/api'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { SearchInput } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -30,7 +28,7 @@ export default function ProjectsPage() {
   const activeQuery = useProjects()
   const archivedQuery = useQuery({ queryKey: ['archived-projects'], queryFn: async () => (await historyApi.archived()).data.items, enabled: archived })
   const query = archived ? archivedQuery : activeQuery
-  const projects = (query.data || []) as Project[]
+  const projects = useMemo(() => (query.data || []) as Project[], [query.data])
   const loading = query.isPending
   const error = query.isError ? apiError(query.error) : null
   const fetchProjects = () => { void query.refetch() }

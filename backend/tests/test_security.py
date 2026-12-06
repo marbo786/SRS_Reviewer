@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
 from email import policy
 from email.parser import BytesParser
 import re
@@ -8,6 +8,7 @@ from app.models.user import User
 from app.models.session import AuthSession, AuthChallenge
 from app.core.config import get_settings
 from app.core.security import token_digest
+from app.core.time import utcnow
 
 
 def csrf(client):
@@ -40,7 +41,7 @@ def test_session_rotation_expiry_and_cookie_flags(client, account, db_session):
     assert "HttpOnly" in cookie and "SameSite=lax" in cookie
     assert client.get("/auth/me", headers={"Authorization": "Bearer " + account["access_token"]}).status_code == 401
     new = db_session.query(AuthSession).filter_by(token_hash=token_digest(response.json()["access_token"])).one()
-    new.expires_at = datetime.utcnow() - timedelta(seconds=1)
+    new.expires_at = utcnow() - timedelta(seconds=1)
     db_session.commit()
     assert client.get("/auth/me").status_code == 401
 
@@ -92,7 +93,7 @@ def test_verification_is_single_use_and_purpose_bound(client, account, db_sessio
 def test_expired_recovery_token_rejected(client, account, db_session):
     client.post("/auth/forgot-password", json={"email": "reviewer@example.com"})
     token = mail_token()
-    db_session.query(AuthChallenge).one().expires_at = datetime.utcnow() - timedelta(minutes=1)
+    db_session.query(AuthChallenge).one().expires_at = utcnow() - timedelta(minutes=1)
     db_session.commit()
     assert client.post("/auth/reset-password", json={"token": token, "password": "new-valid-password"}).status_code == 400
 

@@ -1,7 +1,15 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$python = Join-Path $projectRoot '.venv313/Scripts/python.exe'
-if (-not (Test-Path -LiteralPath $python)) { throw 'Run ./run_backend.ps1 first to create the virtual environment' }
+# Prefer the repository's .venv, then an already activated environment, then python on PATH.
+$python = Join-Path $projectRoot '.venv/Scripts/python.exe'
+if (-not (Test-Path -LiteralPath $python)) {
+    $python = if ($env:VIRTUAL_ENV) { Join-Path $env:VIRTUAL_ENV 'Scripts/python.exe' } else { 'python' }
+}
+Push-Location $projectRoot
+try {
+    & $python -m ruff check .
+    if ($LASTEXITCODE -ne 0) { throw 'Python lint failed' }
+} finally { Pop-Location }
 Push-Location (Join-Path $projectRoot 'backend')
 try {
     & $python -m pytest -q
@@ -9,6 +17,8 @@ try {
 } finally { Pop-Location }
 Push-Location (Join-Path $projectRoot 'frontend')
 try {
+    npm run lint
+    if ($LASTEXITCODE -ne 0) { throw 'Frontend lint failed' }
     npm run build
     if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed' }
 } finally { Pop-Location }

@@ -1,5 +1,5 @@
 ﻿import re
-from typing import Dict, Tuple
+from typing import Dict
 
 EMAIL_PATTERN = r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}'
 ID_PATTERN = r'\b\d{8,}\b'

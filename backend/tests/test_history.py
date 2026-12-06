@@ -2,12 +2,11 @@
 from copy import deepcopy
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
-import pytest
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from app.models.project import Project
 from app.models.artifact import Artifact
-from app.models.history import AnalysisRun, ProjectRevision, RunFinding, RunTraceLink, RunQualityScore, ReviewDecision, Requirement
+from app.models.history import AnalysisRun, ProjectRevision, RunFinding, ReviewDecision, Requirement
 from app.services import history
 from .test_uploads import document_bytes
 

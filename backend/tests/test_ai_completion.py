@@ -5,7 +5,7 @@ from app.core.config import get_settings
 from app.pipeline.checks import llm_checks as checks
 from app.pipeline import repair
 from app.models.llm_log import LLMCall
-from .test_ai_cache import scope, Provider
+from .test_ai_cache import scope, Provider  # noqa: F401  (pytest fixture)
 
 
 def policy(db, run, budget, prices):

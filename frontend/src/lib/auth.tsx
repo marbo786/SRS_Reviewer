@@ -42,6 +42,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void refresh()
     const expired = () => { ++generation.current; setUser(null); setLoading(false); cache.clear() }
     window.addEventListener('session-expired', expired)
+    // generation is a request counter, not a DOM ref: bumping the live value on unmount is intended.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     return () => { ++generation.current; window.removeEventListener('session-expired', expired) }
   }, [refresh, cache])
   const login = (newUser: User) => {

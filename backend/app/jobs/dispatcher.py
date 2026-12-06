@@ -2,7 +2,7 @@
 import logging
 import time
 from ..core.database import SessionLocal
-from .worker import history  # register all models
+from .worker import history  # noqa: F401  (register all models)
 from .celery_app import analyze
 from ..services.jobs import dispatch, reconcile
 

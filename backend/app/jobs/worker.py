@@ -3,7 +3,7 @@ import asyncio
 import logging
 import time
 from ..core.database import SessionLocal
-from ..models import user, project, artifact, finding, traceability, score, session, llm_log, history
+from ..models import user, project, artifact, finding, traceability, score, session, llm_log, history  # noqa: F401  (register models)
 from ..models.history import AnalysisRun, OutboxEvent
 from ..services.jobs import reconcile
 from ..pipeline.analyzer import run_analysis_pipeline

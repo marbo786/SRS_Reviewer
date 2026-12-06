@@ -16,7 +16,8 @@ M0–M6 are merged into main. This is the outstanding scope, not a claim that th
 
 ## M8 — Deployment and operating readiness
 
-- [ ] Production static frontend/proxy instead of Vite; non-root services, private storage, runtime secrets, health checks, and documented resource limits.
+- [x] Static nginx frontend/proxy instead of Vite in Compose, non-root backend services and an API readiness health check.
+- [ ] Private storage, runtime secrets, and documented resource limits for a production deployment.
 - [ ] Consistent database/artifact backup and restore drill, rollback procedure, retention/account deletion checks, and cache/export cleanup verification.
 - [ ] Structured operational metrics for queue age, worker health, failures, latency and resource use; redacted logs and actionable troubleshooting.
 - [ ] Repeatable demo setup for the current schema. The dashboard sample works; the obsolete seeder was removed because it imported nonexistent assignment/submission models and bypassed migrations.

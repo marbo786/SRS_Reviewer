@@ -1,0 +1,10 @@
+# Lint for real defects (syntax errors and pyflakes) without imposing a style rewrite.
+target-version = "py313"
+extend-exclude = ["frontend", "backend/alembic/versions"]
+
+[lint]
+select = ["E9", "F"]
+
+[lint.per-file-ignores]
+# `scope` is a pytest fixture imported from another test module.
+"backend/tests/test_ai_completion.py" = ["F811"]

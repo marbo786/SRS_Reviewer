@@ -20,7 +20,6 @@ from ..schemas.project import ProjectCreate, ProjectOut
 from ..schemas.history import DraftCreate, RevisionUpdate, RequirementUpdate, DecisionCreate, ProjectLifecycle, SuggestionInput, ProjectRename, ManualTrace, RevisionOut, RunOut
 from ..services import history as service
 from ..services.extraction import extract_draft, correct_requirement
-from ..pipeline.analyzer import run_analysis_pipeline
 from ..services.suggestions import view as suggestion_view
 
 router = APIRouter(prefix='/v1', tags=['revisions and runs'])

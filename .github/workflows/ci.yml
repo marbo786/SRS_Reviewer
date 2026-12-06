@@ -23,6 +23,8 @@ jobs:
         cd backend
         python -m pip install --upgrade pip setuptools
         pip install -r requirements-dev.txt
+    - name: Lint Python
+      run: ruff check .
     - name: Run Pytest
       env:
         LLM_PROVIDER: mock
@@ -59,6 +61,9 @@ jobs:
       run: |
         cd frontend
         npm ci
+    - name: Lint
+      working-directory: frontend
+      run: npm run lint
     - name: Build
       run: |
         cd frontend

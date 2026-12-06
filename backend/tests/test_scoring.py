@@ -1,5 +1,4 @@
-﻿import pytest
-from app.pipeline.scoring import compute_scores
+﻿from app.pipeline.scoring import compute_scores
 
 
 def test_srs_only_and_partial_scores_are_explicit():
