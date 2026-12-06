@@ -1,12 +1,13 @@
-FROM node:24-slim
-
+# Build the static bundle, then serve it with an unprivileged nginx that
+# proxies /api to the backend (same contract as the Vite dev proxy).
+FROM node:24-slim AS build
 WORKDIR /app
-
 COPY package*.json ./
 RUN npm ci
-
 COPY . .
+RUN npm run build
 
-EXPOSE 5173
-
-CMD ["npm", "run", "dev", "--", "--host"]
+FROM nginxinc/nginx-unprivileged:1.29-alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 8080

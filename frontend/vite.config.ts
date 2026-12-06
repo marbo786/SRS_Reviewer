@@ -16,6 +16,13 @@ export default defineConfig({
         target: process.env.API_PROXY_TARGET || 'http://127.0.0.1:8000',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
+        // Tell the API who the real client is so per-address rate limits work.
+        // Overwrite (never append) so a browser cannot spoof the header.
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq, req) => {
+            proxyReq.setHeader('X-Forwarded-For', req.socket.remoteAddress ?? '')
+          })
+        },
       },
     },
   },
