@@ -55,6 +55,8 @@ rules:
     severity: critical
 
 trace_jaccard_threshold: 0.3
+conflict_shortlist_jaccard: 0.15
+conflict_max_pairs: 120
 
 severity_penalty:
   critical: 15

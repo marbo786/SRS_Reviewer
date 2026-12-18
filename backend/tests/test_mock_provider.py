@@ -11,8 +11,8 @@ from app.pipeline.repair import agentic_repair_loop, review_intent
 async def test_mock_covers_real_occurrences_pairs_and_conservative_rewrites(monkeypatch):
     monkeypatch.setattr(engine, 'get_provider', MockLLMProvider)
     requirements = [
-        {'id': 'FR-1', 'text': 'The catalog shall respond fast.', 'internal_id': 'req-a'},
-        {'id': 'FR-1', 'text': 'The system shall not delete a loan.', 'internal_id': 'req-b'},
+        {'id': 'FR-1', 'section': 'General', 'text': 'The catalog shall respond fast.', 'internal_id': 'req-a'},
+        {'id': 'FR-1', 'section': 'General', 'text': 'The system shall not delete a loan.', 'internal_id': 'req-b'},
     ]
     coverage = {}
     findings = await check_testability(requirements, coverage=coverage)

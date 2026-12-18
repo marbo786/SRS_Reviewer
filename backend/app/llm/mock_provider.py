@@ -23,7 +23,7 @@ class MockLLMProvider(BaseLLMProvider):
                     "reason": "Mock demo: the scripted check found vague wording; ask a stakeholder for a measurable target." if vague else None,
                     "evidence": vague.group() if vague else None})
             content = {"results": results}
-        elif system_prompt.startswith("Conflict review schema v4."):
+        elif system_prompt.startswith("Conflict review schema v5."):
             content = {"reviewed_pairs": [item["pair_id"] for item in data], "conflicts": []}
         elif system_prompt.startswith("Requirements rewrite schema v2."):
             # Do not invent thresholds or silently change the author's intent.

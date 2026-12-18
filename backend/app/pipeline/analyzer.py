@@ -107,7 +107,7 @@ async def run_analysis_pipeline(project_id, _db=None, *, run_id=None):
             if artifact.artifact_type.startswith('uml_') and str(artifact.id) in extracted and models:
                 findings.extend(run_all_uml_checks(extracted[str(artifact.id)], models.get('class')))
         coverage = {'testability':{'total':len(requirements),'reviewed':0,'complete':False},
-                    'conflicts':{'total':len(requirements)*(len(requirements)-1)//2,'reviewed':0,'complete':False},
+                    'conflicts':{'strategy':'shortlisted_pairs','total_possible':len(requirements)*(len(requirements)-1)//2,'shortlisted':0,'reviewed':0,'skipped':0,'complete':False,'note':'Unshortlisted pairs were not reviewed. No conflict detected is not proof of consistency.'},
                     'repairs':{'total':0,'reviewed':0,'complete':False,'note':'Runs after requirement checks finish.'}} if run.input_snapshot['mode'] == 'ai' else {}
         if run.input_snapshot['mode'] == 'ai' and requirements:
             jobs.fence(db, run.id, token, stage='ai_checks'); db.commit()
