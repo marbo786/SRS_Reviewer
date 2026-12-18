@@ -54,27 +54,37 @@ def check_multiple_shall(requirements: List[Dict]) -> List[Dict]:
     return findings
 
 
+def _section_matches(expected_section: str, sections_lower: List[str]) -> bool:
+    expected_lower = expected_section.lower()
+    expected_name = re.sub(r'^\d+(?:\.\d+)*\.?\s*', '', expected_lower).strip()
+    if not expected_name:
+        return any(re.match(re.escape(expected_lower) + r'(?![\d.])', s) for s in sections_lower)
+    pattern = re.compile(r'(?<![a-z0-9-])' + re.escape(expected_name) + r'(?![a-z0-9-])')
+    return any(pattern.search(re.sub(r'^\d+(?:\.\d+)*\.?\s*', '', s)) for s in sections_lower)
+
+
 def check_missing_sections(sections: List[str]) -> List[Dict]:
-    """FR-405: Flag missing IEEE-template sections."""
+    """FR-405: Flag missing expected SRS section slots."""
     config = get_yaml_config()
     severity = config.get('rules', {}).get('missing_section', {}).get('severity', 'minor')
     expected = config.get('expected_sections', [])
     findings = []
     sections_lower = [s.lower() for s in sections]
-    for expected_section in expected:
-        expected_name = re.sub(r'^\d+(?:\.\d+)*\.?\s*', '', expected_section.lower())
-        matched = any(expected_name in re.sub(r'^\d+(?:\.\d+)*\.?\s*', '', s) for s in sections_lower) if expected_name else any(re.match(re.escape(expected_section.lower()) + r'(?![\d.])', s) for s in sections_lower)
-        if not matched:
-            findings.append({
-                'rule_id': 'FR-405',
-                'severity': severity,
-                'quoted_text': None,
-                'explanation': f'Missing expected SRS section: "{expected_section}".',
-                'requirement_id': None,
-                'finding_type': 'deterministic',
-                'artifact_type': 'srs',
-                'source_ref': None
-            })
+    for entry in expected:
+        alternatives = [entry] if isinstance(entry, str) else list(entry)
+        if not alternatives or any(_section_matches(name, sections_lower) for name in alternatives):
+            continue
+        label = ' or '.join(f'"{name}"' for name in alternatives)
+        findings.append({
+            'rule_id': 'FR-405',
+            'severity': severity,
+            'quoted_text': None,
+            'explanation': f'Missing expected SRS section: {label}.',
+            'requirement_id': None,
+            'finding_type': 'deterministic',
+            'artifact_type': 'srs',
+            'source_ref': None
+        })
     return findings
 
 

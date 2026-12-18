@@ -123,3 +123,57 @@ async def test_evidence_persisted_and_no_requirements_not_graded(db_session, tmp
     assert db_session.get(RunQualityScore, project.latest_run_id).overall_score is None
     assert project.published_run_id == previous_run
     assert db_session.query(QualityScore).one().overall_score == previous_score
+
+
+def test_wiegers_auto_numbered_headings_have_no_fr405():
+    from app.pipeline.checks.srs_checks import check_missing_sections
+    sections = [
+        "Introduction",
+        "Overall description",
+        "External interface requirements",
+        "System features",
+        "Other nonfunctional requirements",
+        "Other requirements",
+    ]
+    assert check_missing_sections(sections) == []
+
+
+def test_missing_section_slot_produces_single_fr405():
+    from app.pipeline.checks.srs_checks import check_missing_sections
+    sections = [
+        "Introduction",
+        "External interface requirements",
+        "System features",
+        "Other nonfunctional requirements",
+        "Other requirements",
+    ]
+    findings = check_missing_sections(sections)
+    assert len(findings) == 1
+    assert findings[0]["rule_id"] == "FR-405"
+    assert "Overall description" in findings[0]["explanation"]
+
+
+def test_functional_requirements_does_not_match_nonfunctional():
+    from app.pipeline.checks.srs_checks import check_missing_sections
+    sections = [
+        "Introduction",
+        "Overall description",
+        "External interface requirements",
+        "Other nonfunctional requirements",
+        "Other requirements",
+    ]
+    findings = check_missing_sections(sections)
+    assert len(findings) == 1
+    assert "System features" in findings[0]["explanation"]
+    assert "Functional requirements" in findings[0]["explanation"]
+
+
+def test_legacy_flat_expected_sections_format_still_works(monkeypatch):
+    from app.pipeline.checks import srs_checks
+    monkeypatch.setattr(srs_checks, "get_yaml_config", lambda: {
+        "rules": {"missing_section": {"severity": "minor"}},
+        "expected_sections": ["1. Introduction", "2. Overall description"],
+    })
+    findings = srs_checks.check_missing_sections(["Introduction"])
+    assert len(findings) == 1
+    assert "2. Overall description" in findings[0]["explanation"]
