@@ -8,7 +8,7 @@ from .groq_provider import GroqProvider
 from .mock_provider import MockLLMProvider
 from ..core.config import get_settings, get_yaml_config, run_guard, ai_run
 from ..core.time import utcnow
-from ..models.llm_log import LLMLog, LLMCall, LLMCache
+from ..models.llm_log import LLMCall, LLMCache
 from ..models.project import Project
 from ..models.history import AnalysisRun
 from ..pipeline.redactor import Redactor
@@ -41,9 +41,11 @@ def cost(tokens, price):
     return (tokens * price + 999999) // 1000000
 
 
-def request_count(db, project_id):
-    return (db.query(LLMLog).filter(LLMLog.project_id == project_id, LLMLog.cache_hit != "true").count()
-        + db.query(LLMCall).filter(LLMCall.project_id == project_id, LLMCall.status != "cache_hit").count())
+def request_count(db, project_id, run_id=None):
+    query = db.query(LLMCall).filter(LLMCall.project_id == project_id, LLMCall.status != "cache_hit")
+    if run_id is not None:
+        query = query.filter(LLMCall.run_id == run_id)
+    return query.count()
 
 
 def _guard():
@@ -111,8 +113,9 @@ async def call_llm(system_prompt: str, user_prompt: str, db: Session = None,
         if db is not None:
             from ..services.history import lock_project
             lock_project(db, project)
-            limit = get_yaml_config().get("agentic_repair", {}).get("max_llm_calls_per_project", 50)
-            if request_count(db, project_id) >= limit:
+            config = get_yaml_config().get("agentic_repair", {})
+            limit = config.get("max_llm_calls_per_run", config.get("max_llm_calls_per_project", 50))
+            if request_count(db, project_id, run.id if run else None) >= limit:
                 db.rollback()
                 raise AIError("ai_request_budget_exceeded")
             # A recovered worker keeps the same run_id and therefore the budget.

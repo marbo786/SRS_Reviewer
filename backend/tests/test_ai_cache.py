@@ -171,3 +171,49 @@ async def test_cache_is_project_scoped_even_for_identical_inputs(scope, client, 
     finally:
         ai_run.reset(token)
     assert provider.calls == 2 and db_session.query(LLMCache).count() == 2
+
+
+async def test_sequential_runs_each_get_full_call_budget(scope, db_session, monkeypatch):
+    project, run1 = scope
+    provider = Provider()
+    monkeypatch.setattr(engine, "get_provider", lambda: provider)
+    monkeypatch.setattr(engine, "get_yaml_config", lambda: {"agentic_repair": {"max_llm_calls_per_run": 2}})
+    await engine.call_llm("JSON", "one", db_session, project.id)
+    await engine.call_llm("JSON", "two", db_session, project.id)
+    assert engine.request_count(db_session, project.id, run1.id) == 2
+
+    run1.status = "completed"
+    db_session.commit()
+    run2 = start_run(db_session, project, ensure_revision(db_session, project), project.user_id, validate=False)
+    db_session.commit()
+    token = ai_run.set(run2.id)
+    try:
+        await engine.call_llm("JSON", "three", db_session, project.id)
+        await engine.call_llm("JSON", "four", db_session, project.id)
+        assert engine.request_count(db_session, project.id, run2.id) == 2
+    finally:
+        ai_run.reset(token)
+    assert provider.calls == 4
+
+
+async def test_per_run_call_cap_raises_budget_exceeded(scope, db_session, monkeypatch):
+    project, run = scope
+    provider = Provider()
+    monkeypatch.setattr(engine, "get_provider", lambda: provider)
+    monkeypatch.setattr(engine, "get_yaml_config", lambda: {"agentic_repair": {"max_llm_calls_per_run": 1}})
+    await engine.call_llm("JSON", "one", db_session, project.id)
+    with pytest.raises(engine.AIError, match="^ai_request_budget_exceeded$"):
+        await engine.call_llm("JSON", "two", db_session, project.id)
+    assert engine.request_count(db_session, project.id, run.id) == 1
+    assert provider.calls == 1
+
+
+async def test_cache_hits_do_not_consume_call_budget(scope, db_session, monkeypatch):
+    project, run = scope
+    provider = Provider()
+    monkeypatch.setattr(engine, "get_provider", lambda: provider)
+    monkeypatch.setattr(engine, "get_yaml_config", lambda: {"agentic_repair": {"max_llm_calls_per_run": 1}})
+    for _ in range(3):
+        assert await check_testability(REQS, db_session, project.id) == []
+    assert provider.calls == 1
+    assert engine.request_count(db_session, project.id, run.id) == 1
