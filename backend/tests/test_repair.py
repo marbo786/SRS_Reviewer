@@ -1,6 +1,34 @@
 import pytest
 from unittest.mock import patch
-from app.pipeline.repair import agentic_repair_loop
+from app.pipeline.repair import agentic_repair_loop, rewrite_checks
+
+
+def test_rewrite_allows_removing_flagged_ambiguous_word():
+    checks, _ = rewrite_checks(
+        "The system shall provide an easy login.",
+        "The system shall provide a single-step login.",
+        "REQ-1",
+    )
+    assert checks["original_terms_retained"] is True
+
+
+def test_rewrite_rejects_dropping_non_flagged_word():
+    checks, _ = rewrite_checks(
+        "The system shall provide an easy login.",
+        "The system shall provide simple access.",
+        "REQ-1",
+    )
+    assert checks["original_terms_retained"] is False
+
+
+def test_rewrite_rejects_added_numeric_threshold():
+    checks, _ = rewrite_checks(
+        "The system shall provide an easy login.",
+        "The system shall provide a login within 2 seconds.",
+        "REQ-1",
+    )
+    assert checks["quantities_and_units_preserved"] is False
+
 
 @pytest.mark.asyncio
 async def test_repair_never_approves_invented_metric():

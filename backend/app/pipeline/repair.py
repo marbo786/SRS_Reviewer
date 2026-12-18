@@ -43,8 +43,11 @@ def rewrite_checks(original, rewrite, rid, context=None):
     issues = [f for f in run_all_srs_checks({"requirements": [requirement], "sections": []}) if f.get("requirement_id") == rid]
     # An intentionally conservative action/condition retention check. A human can
     # approve paraphrases; a lexical pass never proves equivalent intent.
-    ignored = {"the", "a", "an", "shall", "must", "be", "fast", "quick", "quickly"}
-    words = lambda text: set(re.findall(r"[a-z]+", text.lower())) - ignored
+    lexicon = get_yaml_config().get("rules", {}).get("ambiguous_words", {}).get("lexicon", [])
+    tokenize = lambda text: set(re.findall(r"[a-z]+", text.lower()))
+    flagged = [w for w in lexicon if re.search(r"(?<!\w)" + re.escape(w) + r"(?!\w)", original, re.IGNORECASE)]
+    ignored = {"the", "a", "an", "shall", "must", "be"} | {token for term in flagged for token in tokenize(term)}
+    words = lambda text: tokenize(text) - ignored
     return {
         "normative_structure": bool(normative and len(rewrite.split()) >= 5),
         "actor_preserved": original_actor == new_actor,
