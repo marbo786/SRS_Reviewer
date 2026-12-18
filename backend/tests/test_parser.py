@@ -160,3 +160,52 @@ def test_redactor():
     unredacted = r.unredact(redacted)
     assert unredacted == text
 
+
+def _build_req_id_table_docx(path, id_header):
+    doc = Document()
+    table = doc.add_table(rows=3, cols=6)
+    headers = [id_header, "Feature", "Priority", "Requirement", "Automated tests", "Status"]
+    for cell, text in zip(table.rows[0].cells, headers):
+        cell.text = text
+    rows = [
+        ["FR-1", "Account access", "High", "The service shall restrict sources to the owner.", "test_owner", "Verified"],
+        ["FR-2", "Reporting", "Medium", "Reports support searching and filtering findings.", "test_search", "Verified"],
+    ]
+    for row, values in zip(table.rows[1:], rows):
+        for cell, text in zip(row.cells, values):
+            cell.text = text
+    doc.save(path)
+
+
+def test_table_underscore_id_header_matches_spaced_header(tmp_path):
+    from app.pipeline.checks.srs_checks import check_no_identifier
+
+    underscore_path = tmp_path / "underscore.docx"
+    spaced_path = tmp_path / "spaced.docx"
+    _build_req_id_table_docx(underscore_path, "REQ_ID")
+    _build_req_id_table_docx(spaced_path, "Req ID")
+
+    underscore_parsed = parse_srs(str(underscore_path), "docx")
+    spaced_parsed = parse_srs(str(spaced_path), "docx")
+
+    assert len(underscore_parsed["requirements"]) == 2
+    assert [r["id"] for r in underscore_parsed["requirements"]] == ["FR-1", "FR-2"]
+    assert [r["source_ref"] for r in underscore_parsed["requirements"]] == ["Table 1, Row 2", "Table 1, Row 3"]
+    assert check_no_identifier(underscore_parsed["requirements"]) == []
+    assert [
+        (r["id"], r["text"], r["source_ref"], r["source_spans"])
+        for r in underscore_parsed["requirements"]
+    ] == [
+        (r["id"], r["text"], r["source_ref"], r["source_spans"])
+        for r in spaced_parsed["requirements"]
+    ]
+
+
+def test_sample_requirements_docx_still_parses():
+    repo_root = os.path.dirname(_backend_dir)
+    sample = os.path.join(repo_root, "frontend", "public", "Sample_Requirement", "sample-requirements.docx")
+    if not os.path.exists(sample):
+        pytest.skip("sample-requirements.docx not present")
+    parsed = parse_srs(sample, "docx")
+    assert parsed["requirements"]
+

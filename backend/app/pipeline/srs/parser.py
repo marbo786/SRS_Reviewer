@@ -124,8 +124,10 @@ def extract_from_docx(file_path):
                         seen.add(cell._tc)
                 if row_number == 1:
                     for column, value in cells:
-                        label = re.sub(r"[^a-z ]", "", value.lower()).strip()
-                        if label in {"id", "identifier", "requirement id", "req id"}:
+                        label = re.sub(r"[_\-\s]+", " ", value.lower())
+                        label = re.sub(r"[^a-z ]", "", label)
+                        label = re.sub(r"\s+", " ", label).strip()
+                        if label in {"id", "identifier", "requirement id", "requirement identifier", "req id", "reqid"}:
                             id_column = column
                         elif label in {"requirement", "statement", "description", "requirement description", "requirement statement"}:
                             statement_column = column
