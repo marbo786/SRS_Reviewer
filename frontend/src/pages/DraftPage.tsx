@@ -9,7 +9,7 @@ interface Requirement {
   internal_id: string; id: string | null; text: string; original_text: string; source_ref: string
   class: string; subtype: string | null
 }
-interface Extraction { requirements?: Requirement[]; warnings?: string[] }
+interface Extraction { requirements?: Requirement[]; warnings?: string[]; notes?: string[]; unstructured_sections?: { section: string }[] }
 const control = 'w-full rounded border border-border bg-secondary px-3 py-2 text-sm text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
 function RequirementForm({ requirement, disabled, save }: { requirement: Requirement; disabled: boolean; save: (data: RequirementUpdate) => void }) {
@@ -17,18 +17,21 @@ function RequirementForm({ requirement, disabled, save }: { requirement: Require
   const [identifier, setIdentifier] = useState(requirement.id || '')
   const [classification, setClassification] = useState(requirement.class)
   const [subtype, setSubtype] = useState(requirement.subtype || 'other')
-  return <form onSubmit={event => { event.preventDefault(); save({ text, id: identifier || null, class: classification as RequirementUpdate['class'], subtype: subtype as RequirementUpdate['subtype'] }) }} className="py-6 space-y-3">
-    <div className="flex flex-wrap justify-between gap-2"><h3 className="font-semibold">{requirement.id || 'Requirement without an ID'}</h3><p className="text-sm text-muted-foreground">{requirement.source_ref}</p></div>
-    <label className="block text-sm space-y-2"><span>Requirement text</span><textarea required maxLength={20000} rows={3} className={control} value={text} onChange={event => setText(event.target.value)} disabled={disabled} /></label>
-    <div className="grid sm:grid-cols-3 gap-3">
-      <label className="text-sm space-y-2"><span>Authored ID</span><input maxLength={128} className={control} value={identifier} onChange={event => setIdentifier(event.target.value)} disabled={disabled} /></label>
-      <label className="text-sm space-y-2"><span>Classification</span><select className={control} value={classification} onChange={event => setClassification(event.target.value)} disabled={disabled}><option value="functional">Functional</option><option value="non_functional">Non-functional</option></select></label>
-      <label className="text-sm space-y-2"><span>Quality category</span><select className={control} value={subtype} onChange={event => setSubtype(event.target.value)} disabled={disabled}>{['other', 'performance', 'availability', 'security', 'usability', 'reliability', 'maintainability', 'portability'].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-    </div>
+  const changed = text !== requirement.text || identifier !== (requirement.id || '') || classification !== requirement.class || subtype !== (requirement.subtype || 'other')
+  return <form onSubmit={event => { event.preventDefault(); save({ text, id: identifier || null, class: classification as RequirementUpdate['class'], subtype: subtype as RequirementUpdate['subtype'] }) }} className="py-4 space-y-2">
+    <div className="flex flex-wrap items-baseline gap-x-3"><h3 className="font-semibold">{requirement.id || 'Requirement without an ID'}</h3><p className="text-sm text-muted-foreground">{requirement.class === 'non_functional' ? 'Non-functional' : 'Functional'}{requirement.subtype ? ` · ${requirement.subtype}` : ''}</p><p className="text-sm text-muted-foreground sm:ml-auto">{requirement.source_ref}</p></div>
+    <textarea aria-label="Requirement text" required maxLength={20000} rows={2} className={control} value={text} onChange={event => setText(event.target.value)} disabled={disabled} />
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <details className="text-sm max-w-prose text-muted-foreground"><summary className="cursor-pointer focus-visible:outline">Original extracted text</summary><p className="mt-2 whitespace-pre-wrap">{requirement.original_text}</p></details>
-      <Button type="button" variant="outline" disabled={disabled || text === requirement.original_text} onClick={() => { setText(requirement.original_text); save({ text: requirement.original_text }) }}>Restore original text</Button>
-      <Button type="submit" variant="outline" disabled={disabled || !text.trim()}>Save requirement</Button>
+      <details className="text-sm flex-1 min-w-0"><summary className="cursor-pointer text-muted-foreground focus-visible:outline">ID, classification and original text</summary>
+        <div className="grid sm:grid-cols-3 gap-3 mt-3">
+          <label className="space-y-2"><span>Authored ID</span><input maxLength={128} className={control} value={identifier} onChange={event => setIdentifier(event.target.value)} disabled={disabled} /></label>
+          <label className="space-y-2"><span>Classification</span><select className={control} value={classification} onChange={event => setClassification(event.target.value)} disabled={disabled}><option value="functional">Functional</option><option value="non_functional">Non-functional</option></select></label>
+          <label className="space-y-2"><span>Quality category</span><select className={control} value={subtype} onChange={event => setSubtype(event.target.value)} disabled={disabled}>{['other', 'performance', 'availability', 'security', 'usability', 'reliability', 'maintainability', 'portability'].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+        </div>
+        <p className="mt-3 max-w-prose whitespace-pre-wrap text-muted-foreground">{requirement.original_text}</p>
+      </details>
+      {text !== requirement.original_text && <Button type="button" variant="outline" disabled={disabled} onClick={() => { setText(requirement.original_text); save({ text: requirement.original_text }) }}>Restore original text</Button>}
+      {changed && <Button type="submit" disabled={disabled || !text.trim()}>Save requirement</Button>}
     </div>
   </form>
 }
@@ -61,27 +64,27 @@ export default function DraftPage() {
   })
   if (query.isPending) return <p role="status">Loading your draft…</p>
   if (query.isError || !revision) return <div role="alert"><p>{apiError(query.error, 'This draft could not be loaded.')}</p><Button onClick={() => query.refetch()}>Try again</Button></div>
+  const extractions = Object.values(query.data?.canonical?.artifacts || {})
+  const unstructured = extractions.flatMap(extraction => extraction.unstructured_sections || [])
   const readOnly = revision.state !== 'draft', busy = command.isPending || readOnly
   return <div className="max-w-5xl mx-auto space-y-6 pb-12">
     <Link to={`/projects/${pid}`} className="text-sm underline text-primary">Back to report and history</Link>
     <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
       <div><h1 className="text-2xl font-semibold">{query.data?.project.name}</h1><p className="text-muted-foreground mt-2">Revision {revision.number} {readOnly ? 'is sealed' : 'draft'}</p></div>
-      <Button disabled={busy || !revision.extraction_confirmed} onClick={() => act(async value => {
-        const run = await historyApi.start(pid, value, keyFor(`run:${value.edit_version}`)); navigate(`/projects/${pid}?run=${run.data.id}`)
-      })}>{command.isPending ? 'Saving…' : 'Analyze this revision'}</Button>
     </header>
     {readOnly && <p className="p-4 border rounded">This revision has been analyzed. Create a draft from the report to make further changes.</p>}
     {notice && <p role="status" className="text-success">{notice}</p>}
     {error && <div role="alert" className="border border-red-300 rounded p-4 space-y-2"><p>{error}</p><Button variant="outline" onClick={() => query.refetch()}>Refresh draft</Button></div>}
+    <details open={!query.data?.canonical} className="rounded border border-border p-5 bg-card"><summary className="cursor-pointer font-semibold">Scope and source files ({revision.artifacts.length})</summary><div className="mt-4 space-y-6">
     <section aria-labelledby="scope-heading" className="space-y-3">
-      <h2 id="scope-heading" className="text-lg font-semibold">Analysis scope</h2>
+      <h2 id="scope-heading" className="font-semibold">Analysis scope</h2>
       <div className="grid sm:grid-cols-2 gap-4">
         <label className="text-sm space-y-2"><span>Profile</span><select className={control} disabled={busy} value={revision.analysis_profile} onChange={event => editOptions({ analysis_profile: event.currentTarget.value as RevisionUpdate['analysis_profile'] })}><option value="srs_only">Requirements only</option><option value="architecture">Requirements and architecture</option></select></label>
         <label className="text-sm space-y-2"><span>Checks</span><select className={control} disabled={busy} value={revision.analysis_mode} onChange={event => editOptions({ analysis_mode: event.currentTarget.value as RevisionUpdate['analysis_mode'] })}><option value="deterministic">Deterministic checks</option><option value="ai">Deterministic and AI checks</option></select></label>
       </div>
     </section>
-    <section aria-labelledby="files-heading" className="space-y-4 rounded border border-border p-5 bg-card">
-      <h2 id="files-heading" className="text-lg font-semibold">Source documents</h2>
+    <section aria-labelledby="files-heading" className="space-y-4 border-t border-border pt-5">
+      <h2 id="files-heading" className="font-semibold">Source documents</h2>
       <p className="text-sm text-muted-foreground max-w-prose">Add one SRS and up to 19 diagrams. Replacing a source clears extraction corrections in this draft. Earlier revisions keep their files and reports.</p>
       <ul className="divide-y divide-border">{revision.artifacts.map(artifact => <li key={artifact.id} className="py-3 flex items-center justify-between gap-3">
         <div className="min-w-0"><a className="underline break-all text-primary" href={historyApi.source(pid, artifact.id)}>{artifact.filename}</a><p className="text-sm text-muted-foreground">{artifact.type.replace('uml_', '')}</p></div>
@@ -96,15 +99,25 @@ export default function DraftPage() {
         <div className="self-end"><Button type="submit" disabled={busy || !file}>Save source file</Button></div>
       </form>
     </section>
+    </div></details>
     <section aria-labelledby="extraction-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="extraction-heading" className="text-lg font-semibold">Review extracted requirements</h2>{!query.data?.canonical && <Button disabled={busy || !revision.artifacts.some(a => a.type === 'srs')} onClick={() => act(value => historyApi.extract(pid, value))}>Extract requirements</Button>}</div>
-      <p className="text-sm text-muted-foreground max-w-prose">Check the text, IDs, and classification against the source. Saved corrections apply to this revision; the original file remains available.</p>
-      {query.data?.canonical && <p>{Object.values(query.data.canonical.artifacts).reduce((count, extraction) => count + (extraction.requirements?.length || 0), 0)} requirements extracted from {revision.artifacts.length} sources.</p>}
+      <p className="text-sm text-muted-foreground max-w-prose">Check the text against the source. Corrections apply to this revision; the original file stays unchanged.</p>
+      {query.data?.canonical && <div className="space-y-1 text-sm">
+        <p className="text-base">{extractions.reduce((count, extraction) => count + (extraction.requirements?.length || 0), 0)} requirements extracted{revision.artifacts.length > 1 ? `, ${revision.artifacts.length - 1} ${revision.artifacts.length === 2 ? 'diagram' : 'diagrams'} read` : ''}.</p>
+        {unstructured.length > 0 && <p className="text-warning">No testable requirement found in: {unstructured.map(item => item.section).join('; ')}.</p>}
+        {extractions.flatMap(extraction => extraction.notes || []).map(note => <p key={note} className="text-muted-foreground">{note}</p>)}
+      </div>}
       {query.data?.canonical ? <div className="divide-y divide-border">{Object.entries(query.data.canonical.artifacts).map(([aid, extraction]) => <div key={aid}>
-        {(extraction.warnings || []).map((warning, index) => <p key={index} className="py-2 text-amber-200">{warning}</p>)}
+        {(extraction.warnings || []).map((warning, index) => <p key={index} className="py-2 text-warning">{warning}</p>)}
         {(extraction.requirements || []).map(requirement => <RequirementForm key={`${requirement.internal_id}:${requirement.text}:${requirement.id}:${requirement.class}:${requirement.subtype}`} requirement={requirement} disabled={busy} save={data => act(value => historyApi.correct(pid, value, requirement.internal_id, data))} />)}
       </div>)}</div> : <p className="py-6 text-muted-foreground">Extract the uploaded files to review their contents before analysis.</p>}
-      {query.data?.canonical && <label className="flex gap-3 items-start border-t border-border pt-5"><input type="checkbox" className="mt-1 h-4 w-4" disabled={busy} checked={confirmed ?? revision.extraction_confirmed} onChange={event => { const checked = event.currentTarget.checked; setConfirmed(checked); editOptions({ extraction_confirmed: checked }) }} /><span>I have reviewed the extracted content and am ready to analyze this revision.</span></label>}
     </section>
+    {query.data?.canonical && !readOnly && <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border border-border rounded bg-card p-3">
+      <label className="flex gap-3 items-start flex-1 min-w-0"><input type="checkbox" className="mt-1 h-4 w-4" disabled={busy} checked={confirmed ?? revision.extraction_confirmed} onChange={event => { const checked = event.currentTarget.checked; setConfirmed(checked); editOptions({ extraction_confirmed: checked }) }} /><span>I have checked the extracted requirements</span></label>
+      <Button disabled={busy || !revision.extraction_confirmed} onClick={() => act(async value => {
+        const run = await historyApi.start(pid, value, keyFor(`run:${value.edit_version}`)); navigate(`/projects/${pid}?run=${run.data.id}`)
+      })}>{command.isPending ? 'Saving…' : 'Analyze this revision'}</Button>
+    </div>}
   </div>
 }

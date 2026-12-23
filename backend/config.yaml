@@ -25,6 +25,8 @@ rules:
     severity: critical
   nfr_no_metric:
     severity: major
+  unstructured_section:
+    severity: major
   uml_actor_disconnected:
     severity: major
   uml_usecase_disconnected:

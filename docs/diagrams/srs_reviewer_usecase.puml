@@ -1,0 +1,51 @@
+@startuml
+title SRS Reviewer - Use case diagram
+left to right direction
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor #EEF3FA
+  BorderColor #2F4B73
+}
+
+actor User
+actor "Email Service" as Email
+actor "Groq AI API" as Groq
+
+rectangle "SRS Reviewer System" {
+  usecase "Register / Log In\n(FR-1)" as Login
+  usecase "Recover Password" as Recover
+  usecase "Manage Projects\n(FR-2)" as Projects
+  usecase "Upload SRS and UML\n(FR-3)" as Upload
+  usecase "Validate Files\n(FR-6)" as Validate
+  usecase "Correct Extracted Text\n(FR-4, FR-5)" as Correct
+  usecase "Run Analysis\n(FR-7, FR-9, FR-10, FR-11)" as Analyze
+  usecase "Run AI Checks\n(FR-15)" as AI
+  usecase "Cancel Run\n(FR-8)" as Cancel
+  usecase "View Report\n(FR-12, FR-13, FR-14)" as Report
+  usecase "Review Findings\n(FR-17, FR-19)" as Findings
+  usecase "Review AI Rewrite\n(FR-16)" as Rewrite
+  usecase "Manage Trace Links\n(FR-18)" as Trace
+  usecase "Compare Revisions\n(FR-20, FR-21)" as Compare
+  usecase "Export CSV / Print Report\n(FR-22, FR-23)" as Export
+}
+
+User --> Login
+User --> Recover
+User --> Projects
+User --> Upload
+User --> Correct
+User --> Analyze
+User --> Cancel
+User --> Report
+User --> Findings
+User --> Trace
+User --> Compare
+User --> Export
+
+Recover --> Email
+AI --> Groq
+
+Upload ..> Validate : <<include>>
+Analyze <.. AI : <<extend>>
+Findings <.. Rewrite : <<extend>>
+@enduml

@@ -8,6 +8,7 @@ export default function AccountPage() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [density, setDensity] = useState(document.documentElement.dataset.density || 'comfortable')
   async function verify() {
     setBusy(true); setError(''); setMessage('')
     try { const response = await authApi.requestVerification(); setMessage(response.data.message) }
@@ -24,5 +25,10 @@ export default function AccountPage() {
       <Button disabled={busy} onClick={verify}>{busy ? 'Sending…' : 'Send verification link'}</Button>
       <Button variant="outline" onClick={refresh}>Check verification status</Button>
     </div>}
+    <label className="block text-sm">Spacing<select className="block border rounded p-2 mt-1 bg-secondary" value={density} onChange={event => {
+      setDensity(event.target.value)
+      document.documentElement.dataset.density = event.target.value
+      try { localStorage.setItem('srs-density', event.target.value) } catch { /* Applies until reload without storage. */ }
+    }}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
   </section>
 }

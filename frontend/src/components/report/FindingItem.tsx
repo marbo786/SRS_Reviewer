@@ -3,7 +3,7 @@ import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { historyApi, apiError, RunSummary } from '@/lib/api'
-import { cn, severityColor, severityBorderColor } from '@/lib/utils'
+import { cn, ruleName, severityColor, severityBorderColor } from '@/lib/utils'
 import { Check, Copy, ChevronDown, ChevronRight } from 'lucide-react'
 import type { Finding, SuggestionDecision } from './types'
 function CopyButton({ text }: { text: string }) {
@@ -85,8 +85,9 @@ export function SuggestionReview({ finding, projectId, run, decision, saved }: {
   </section>
 }
 
-export function FindingItem({ finding, review }: { finding: Finding; review?: React.ReactNode }) {
-  const [expanded, setExpanded] = useState(true)
+export function FindingItem({ finding, review, source, selected }: { finding: Finding; review?: React.ReactNode; source?: React.ReactNode; selected?: boolean }) {
+  // A list of one-line findings is scannable; open those that need a decision now.
+  const [expanded, setExpanded] = useState(!!selected || !!finding.rewrite_suggestion)
 
   return (
     <div
@@ -97,12 +98,12 @@ export function FindingItem({ finding, review }: { finding: Finding; review?: Re
     >
       {/* Header bar */}
       <div
+        onClick={() => setExpanded(!expanded)}
         className="p-3 flex items-start gap-2.5 cursor-pointer hover:bg-accent/40 select-none transition-none"
       >
         <button
           type="button"
           className="mt-0.5 text-muted-foreground hover:text-foreground"
-          onClick={() => setExpanded(!expanded)}
           aria-expanded={expanded}
           aria-label={expanded ? "Collapse finding" : "Expand finding"}
         >
@@ -120,8 +121,8 @@ export function FindingItem({ finding, review }: { finding: Finding; review?: Re
               {finding.severity}
             </span>
 
-            <span className="text-xs font-mono text-primary bg-secondary border border-border px-1.5 py-0.2 rounded-sm">
-              {finding.rule_id}
+            <span className="text-sm font-medium" title={`Rule ${finding.rule_id}`}>
+              {ruleName(finding.rule_id)}
             </span>
 
             {finding.requirement_id && (
@@ -130,11 +131,7 @@ export function FindingItem({ finding, review }: { finding: Finding; review?: Re
               </span>
             )}
 
-            {finding.artifact_type && (
-              <span className="text-xs font-mono uppercase text-muted-foreground border border-border px-1 py-0.2 rounded-sm">
-                {finding.artifact_type}
-              </span>
-            )}
+            {finding.source_ref && <span className="text-xs text-muted-foreground sm:ml-auto">{finding.source_ref}</span>}
           </div>
 
           <p className="text-xs text-foreground leading-relaxed">
@@ -146,14 +143,10 @@ export function FindingItem({ finding, review }: { finding: Finding; review?: Re
       {/* Expanded Technical Inspection Details */}
       {expanded && (
         <div className="border-t border-border bg-secondary p-3 space-y-3 text-xs">
-          {finding.source_ref && <p className="text-sm text-muted-foreground">Source: {finding.source_ref}{finding.source_spans?.[0]?.artifact_id ? ` · Artifact ${finding.source_spans[0].artifact_id}` : ''}</p>}
           {/* Problematic Quoted Text */}
           {finding.quoted_text && (
             <div>
-              <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">
-                Problematic Excerpt
-              </p>
-              <div className="border-l-2 border-danger/60 pl-2.5 py-1.5 bg-background text-foreground/90 font-mono text-xs rounded-r">
+              <div className="border-l-2 border-danger/60 pl-2.5 py-1.5 bg-background text-foreground/90 text-sm rounded-r">
                 "{finding.quoted_text}"
               </div>
             </div>
@@ -162,6 +155,7 @@ export function FindingItem({ finding, review }: { finding: Finding; review?: Re
           {finding.evidence && <p>Source evidence: {Array.isArray(finding.evidence) ? finding.evidence.join(' / ') : finding.evidence}</p>}
           {finding.related_requirement && <p>Related requirement ({finding.related_requirement.source_ref || finding.related_requirement.id}): {finding.related_requirement.text}</p>}
           {finding.rewrite_error && <p role="status">Rewrite checks did not finish ({finding.rewrite_error}). Review is required.</p>}
+          {source}
           {review}
           {/* AI Revision Suggestion */}
           {finding.rewrite_suggestion && (

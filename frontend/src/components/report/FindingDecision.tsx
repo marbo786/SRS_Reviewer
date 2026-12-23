@@ -11,7 +11,7 @@ export function FindingDecision({ runId, findingId, decision, saved }: { runId: 
   }
   return <section aria-label="Finding decision" className="space-y-2 print:hidden">
     <p>Review: {(decision?.status || 'needs_review').replace(/_/g, ' ')}. Decisions do not change the published score.</p>
-    <label className="block">Review note<input className="w-full border rounded bg-background p-2" maxLength={4000} value={reason} onChange={e => setReason(e.target.value)} /></label>
+    <label className="block">Review note (optional)<input className="block w-full max-w-xl border rounded bg-background p-2" maxLength={4000} value={reason} onChange={e => setReason(e.target.value)} /></label>
     <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={() => submit('accepted')}>Accept finding</Button><Button variant="outline" disabled={busy} onClick={() => submit('dismissed')}>Dismiss finding</Button>{decision && <Button variant="outline" disabled={busy} onClick={() => submit('needs_review')}>Reset review</Button>}</div>
     {error && <p role="alert">{error}</p>}
   </section>

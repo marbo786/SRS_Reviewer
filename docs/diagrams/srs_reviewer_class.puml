@@ -1,0 +1,189 @@
+@startuml
+title SRS Reviewer - Class diagram
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "User interface" {
+  class ReactFrontend {
+    +uploadSrsAndUml(files: File[]): void
+    +correctExtractedText(requirement: Requirement): void
+    +runAnalysis(revisionId: int): void
+    +viewReport(runId: String): void
+  }
+}
+
+package "Application services" {
+  class FastAPIBackend {
+    +logIn(credentials: Credentials): Session
+    +recoverPassword(email: String): void
+    +manageProject(project: Project): Project
+    +uploadSrsAndUml(files: File[]): ProjectRevision
+    +validateFiles(files: File[]): bool
+    +requestExtractedText(revisionId: int): Requirement[]
+    +correctExtractedText(requirement: Requirement): Requirement
+    +runAnalysis(revisionId: int): AnalysisRun
+    +cancelRun(runId: String): AnalysisRun
+    +pollAnalysisRun(runId: String): String
+    +viewReport(runId: String): Report
+    +reviewFinding(decision: ReviewDecision): ReviewDecision
+    +reviewAiRewrite(decision: SuggestionDecision): SuggestionDecision
+    +manageTraceLink(decision: ReviewDecision): RunTraceLink
+    +compareRevisions(runId: String, previousRunId: String): Comparison
+    +exportCsv(runId: String): File
+  }
+  class RevisionStore {
+    +storeSrsUpload(files: File[]): Artifact[]
+    +updateExtractedText(requirement: Requirement): void
+    +queueAnalysisRun(revisionId: int): AnalysisRun
+    +readPendingAnalysisRun(): AnalysisRun
+    +claimAnalysisRun(runId: String): AnalysisRun
+    +publishReport(report: Report): void
+    +loadReportView(runId: String): Report
+  }
+  class AnalysisWorker {
+    +deliverAnalysisRun(runId: String): void
+    +runDeterministicAnalysis(revision: ProjectRevision): RunFinding[]
+    +runAiChecks(requirements: Requirement[]): RunFinding[]
+    +validateAiChecks(response: LLMResponse): bool
+    +buildTraceLinks(): RunTraceLink[]
+  }
+}
+
+package "Domain model" {
+  class User {
+    .. FR-1 ..
+    +id: int
+    +name: String
+    +email: String
+    +hashed_password: String
+    +email_verified: bool
+  }
+  class Project {
+    .. FR-2 ..
+    +id: int
+    +name: String
+    +status: String
+    +analysis_profile: String
+    +analysis_mode: String
+    +archived_at: DateTime
+  }
+  class ProjectRevision {
+    .. FR-7, FR-20 ..
+    +id: int
+    +number: int
+    +state: String
+    +edit_version: int
+    +extraction_confirmed: bool
+  }
+  class Artifact {
+    .. FR-3, FR-6 ..
+    +id: int
+    +artifact_type: String
+    +file_format: String
+    +file_path: String
+    +content_hash: String
+  }
+  class Requirement {
+    .. FR-4, FR-5 ..
+    +id: int
+    +authored_id: String
+    +text: String
+    +original_text: String
+    +lineage_key: String
+  }
+  class UMLElement {
+    .. FR-10 ..
+    +id: int
+    +kind: String
+    +name: String
+  }
+  class AnalysisRun {
+    .. FR-7, FR-8 ..
+    +id: String
+    +status: String
+    +stage: String
+    +input_hash: String
+    +cancel_requested: bool
+  }
+  class RunFinding {
+    .. FR-9 ..
+    +id: int
+    +rule_id: String
+    +severity: String
+    +fingerprint: String
+  }
+  class RunTraceLink {
+    .. FR-11, FR-18 ..
+    +id: int
+    +source_type: String
+    +source_id: String
+    +target_type: String
+    +target_id: String
+  }
+  class RunQualityScore {
+    .. FR-12, FR-13, FR-14 ..
+    +overall_score: float
+    +payload: JSON
+  }
+  class ReviewDecision {
+    .. FR-17, FR-19 ..
+    +id: int
+    +status: String
+    +reason: String
+  }
+  class SuggestionDecision {
+    .. FR-16 ..
+    +id: int
+    +status: String
+    +replacement_text: String
+  }
+}
+
+package "AI providers" {
+  abstract class BaseLLMProvider {
+    .. FR-15 ..
+    +provider_name: String
+    +default_model: String
+    +{abstract} complete(system_prompt: String, user_prompt: String, model: String): LLMResponse
+  }
+  class GroqProvider {
+    .. FR-15 ..
+    +complete(system_prompt: String, user_prompt: String, model: String): LLMResponse
+  }
+  class LocalProvider {
+    .. FR-15 ..
+    +url: String
+    +complete(system_prompt: String, user_prompt: String, model: String): LLMResponse
+  }
+  class MockLLMProvider {
+    .. FR-15 ..
+    +complete(system_prompt: String, user_prompt: String, model: String): LLMResponse
+  }
+}
+
+ReactFrontend ..> FastAPIBackend : REST
+FastAPIBackend ..> RevisionStore : reads and writes
+AnalysisWorker ..> RevisionStore : claims and publishes
+AnalysisWorker ..> BaseLLMProvider : optional AI checks
+RevisionStore ..> ProjectRevision : persists
+
+User "1" --> "0..*" Project : owns
+Project "1" *-- "1..*" ProjectRevision
+ProjectRevision "1" *-- "0..*" Artifact
+ProjectRevision "1" *-- "0..*" Requirement
+ProjectRevision "1" *-- "0..*" UMLElement
+Artifact "1" --> "0..*" Requirement : source of
+Artifact "1" --> "0..*" UMLElement : source of
+ProjectRevision "1" --> "0..*" AnalysisRun : analyzed by
+AnalysisRun "1" *-- "0..*" RunFinding
+AnalysisRun "1" *-- "0..*" RunTraceLink
+AnalysisRun "1" *-- "0..1" RunQualityScore
+RunFinding "1" --> "0..*" ReviewDecision
+RunTraceLink "1" --> "0..*" ReviewDecision
+RunFinding "1" --> "0..*" SuggestionDecision
+
+BaseLLMProvider <|-- GroqProvider
+BaseLLMProvider <|-- LocalProvider
+BaseLLMProvider <|-- MockLLMProvider
+@enduml

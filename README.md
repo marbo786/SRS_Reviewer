@@ -200,6 +200,10 @@ This is an academic prototype, demonstrated locally rather than deployed in prod
 
 On the roadmap: PDF/DOCX report exports, corrected-document output, configurable rubrics, collaboration and classroom features, evaluated semantic suggestions, acceptance-test generation and production hardening. See [remaining work](docs/REMAINING_WORK.md).
 
+## Reviewing this project with itself
+
+`docs/diagrams/` holds use-case, class and sequence diagrams of SRS Reviewer in PlantUML. They cite the requirement IDs FR-1 to FR-23 of the project's own specification. To use them, create a project with the **Requirements and architecture** scope and upload the specification with the three files.
+
 ## Documentation
 
 | Guide | What it covers |

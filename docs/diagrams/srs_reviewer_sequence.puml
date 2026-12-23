@@ -1,0 +1,70 @@
+@startuml
+title SRS Reviewer - Sequence diagram: from upload to reviewed report
+skinparam shadowing false
+hide footbox
+autonumber
+
+actor User
+participant ReactFrontend
+participant FastAPIBackend
+database RevisionStore
+queue Dispatcher
+participant AnalysisWorker
+participant GroqProvider
+
+== Access and project ==
+opt Password forgotten
+  User -> FastAPIBackend : recoverPassword(email)
+end
+User -> FastAPIBackend : logIn(credentials)
+User -> FastAPIBackend : manageProject(project)
+
+== Upload and extraction review ==
+User -> ReactFrontend : uploadSrsAndUml(files)
+ReactFrontend -> FastAPIBackend : uploadSrsAndUml(files)
+FastAPIBackend -> FastAPIBackend : validateFiles(files)
+FastAPIBackend -> RevisionStore : storeSrsUpload(files)
+ReactFrontend -> FastAPIBackend : requestExtractedText(revisionId)
+FastAPIBackend --> ReactFrontend : extracted requirements
+User -> ReactFrontend : correctExtractedText(requirement)
+ReactFrontend -> FastAPIBackend : correctExtractedText(requirement)
+FastAPIBackend -> RevisionStore : updateExtractedText(requirement)
+
+== Analysis run ==
+User -> ReactFrontend : runAnalysis(revisionId)
+ReactFrontend -> FastAPIBackend : runAnalysis(revisionId)
+FastAPIBackend -> RevisionStore : queueAnalysisRun(revisionId)
+note right of RevisionStore : Seals the revision and saves\nthe run with its outbox event
+FastAPIBackend --> ReactFrontend : 202 Accepted (queued)
+Dispatcher -> RevisionStore : readPendingAnalysisRun()
+Dispatcher -> AnalysisWorker : deliverAnalysisRun(runId)
+AnalysisWorker -> RevisionStore : claimAnalysisRun(runId)
+AnalysisWorker -> AnalysisWorker : runDeterministicAnalysis(revision)
+opt AI mode enabled
+  AnalysisWorker -> AnalysisWorker : runAiChecks(requirements)
+  AnalysisWorker -> GroqProvider : complete(systemPrompt, redactedText, model)
+  GroqProvider --> AnalysisWorker : findings and rewrites
+  AnalysisWorker -> AnalysisWorker : validateAiChecks(response)
+end
+AnalysisWorker -> AnalysisWorker : buildTraceLinks()
+AnalysisWorker -> RevisionStore : publishReport(report)
+loop Until the run finishes
+  ReactFrontend -> FastAPIBackend : pollAnalysisRun(runId)
+  FastAPIBackend --> ReactFrontend : current status
+end
+opt User cancels
+  ReactFrontend -> FastAPIBackend : cancelRun(runId)
+end
+
+== Report review ==
+User -> ReactFrontend : viewReport(runId)
+ReactFrontend -> FastAPIBackend : viewReport(runId)
+FastAPIBackend -> RevisionStore : loadReportView(runId)
+FastAPIBackend --> ReactFrontend : findings, scores, trace links
+ReactFrontend -> FastAPIBackend : reviewFinding(decision)
+ReactFrontend -> FastAPIBackend : reviewAiRewrite(decision)
+ReactFrontend -> FastAPIBackend : manageTraceLink(decision)
+ReactFrontend -> FastAPIBackend : compareRevisions(runId, previousRunId)
+ReactFrontend -> FastAPIBackend : exportCsv(runId)
+ReactFrontend --> User : reviewed report
+@enduml

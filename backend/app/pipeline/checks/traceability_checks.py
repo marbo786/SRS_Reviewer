@@ -30,8 +30,10 @@ def _jaccard(left, right):
 def explicit_id_match(authored_id, text):
     if not authored_id:
         return False
-    normalize = lambda value: value.upper().replace("-", "")
-    return normalize(authored_id) in {normalize(match.group()) for match in REQ_ID.finditer(text)}
+    # Whole-identifier match for any authored scheme; FR-01 is FR-1, but FR-1 is not FR-10 or FR-1.2.
+    parts = re.findall(r"[A-Za-z]+|\d+(?:\.\d+)*", authored_id)
+    pattern = r"(?<![\w-])" + r"[-_]?".join(f"0*{re.escape(part.lstrip('0') or '0')}" if part[0].isdigit() else re.escape(part) for part in parts) + r"(?!\w|[-.]\d)"
+    return bool(parts) and bool(re.search(pattern, text, re.I))
 
 
 def reachable(links, start, *, confirmed_only=False):

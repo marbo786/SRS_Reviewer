@@ -61,14 +61,11 @@ export default function DashboardPage() {
           {/* Total Projects */}
           <div className="p-3.5 flex items-center justify-between">
             <div>
-              <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Total Specifications</p>
+              <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground">Projects</p>
               <p className="text-xl font-mono font-semibold text-foreground mt-0.5">
                 {stats?.total_projects ?? 0}
               </p>
             </div>
-            <span className="text-xs font-mono text-muted-foreground bg-background border border-border px-1.5 py-0.5 rounded">
-              INDEXED
-            </span>
           </div>
 
           {/* Analyzed */}
@@ -82,9 +79,6 @@ export default function DashboardPage() {
                 {stats?.analyzed_projects ?? 0}
               </p>
             </div>
-            <span className="text-xs font-mono text-success bg-success/10 border border-success/30 px-1.5 py-0.5 rounded">
-              COMPLETE
-            </span>
           </div>
 
           {/* Analyzing */}
@@ -98,9 +92,6 @@ export default function DashboardPage() {
                 {stats?.analyzing_projects ?? 0}
               </p>
             </div>
-            <span className="text-xs font-mono text-primary bg-primary/10 border border-primary/30 px-1.5 py-0.5 rounded">
-              ACTIVE
-            </span>
           </div>
         </div>
       )}
@@ -109,7 +100,7 @@ export default function DashboardPage() {
       <div className="rounded border border-border bg-card overflow-hidden">
         <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-border bg-secondary">
           <span className="text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-            Recent Specifications
+            Recent projects
           </span>
           {projects.length > 0 && (
             <Link
@@ -130,7 +121,7 @@ export default function DashboardPage() {
             title="Start your first review"
             description="Create a project, add your SRS, check the extracted text, then analyze and review the evidence."
             action={{
-              label: "New Specification",
+              label: "New project",
               onClick: () => navigate("/projects/new"),
             }}
             className="m-4"
@@ -140,7 +131,7 @@ export default function DashboardPage() {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-border bg-background text-xs font-mono uppercase tracking-wider text-muted-foreground">
-                  <th className="py-2.5 px-3.5 font-medium">Specification</th>
+                  <th className="py-2.5 px-3.5 font-medium">Project</th>
                   <th className="py-2.5 px-3 font-medium">Revision</th>
                   <th className="py-2.5 px-3 font-medium">Status</th>
                   <th className="py-2.5 px-3 font-medium">Updated</th>

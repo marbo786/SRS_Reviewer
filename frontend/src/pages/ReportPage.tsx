@@ -76,7 +76,7 @@ export default function ReportPage() {
   const traceLinks = useMemo(() => report.data?.links ?? [], [report.data?.links])
   const loading = report.isPending
   const updateParams = (values: Record<string, string>) => setParams(previous => { const next = new URLSearchParams(previous); Object.entries(values).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key)); return next }, { replace: true })
-  const activeTab = params.get('tab') || 'overview'
+  const activeTab = ['traceability', 'compare'].includes(params.get('tab') || '') ? params.get('tab')! : 'findings'
   const setActiveTab = (tab: string) => updateParams({ tab })
   const previousRun = params.get('compare') || ''
   const setPreviousRun = (value: string) => updateParams({ compare: value })
@@ -103,6 +103,7 @@ export default function ReportPage() {
   const severityFilter = params.get('severity') || 'all'
   const setSeverityFilter = (value: string) => updateParams({ severity: value })
   const traceFilter = params.get('trace') || 'all'
+  const showIndirect = params.get('indirect') === '1'
   const setTraceFilter = (value: string) => updateParams({ trace: value })
 
   const updateLinkStatus = async (linkId: number, status: 'suggested' | 'confirmed' | 'rejected') => {
@@ -161,20 +162,23 @@ export default function ReportPage() {
 
   // Filtered trace links
   const filteredTraceLinks = useMemo(() => {
-    if (traceFilter === 'all') return traceLinks
-    if (traceFilter === 'stale') return traceLinks.filter(t => t.is_stale)
-    return traceLinks.filter(t => t.status?.toLowerCase() === traceFilter.toLowerCase())
-  }, [traceLinks, traceFilter])
+    const visible = showIndirect ? traceLinks : traceLinks.filter(t => t.origin !== 'transitive')
+    if (traceFilter === 'all') return visible
+    if (traceFilter === 'stale') return visible.filter(t => t.is_stale)
+    return visible.filter(t => t.status?.toLowerCase() === traceFilter.toLowerCase())
+  }, [traceLinks, traceFilter, showIndirect])
+  const indirectCount = traceLinks.filter(t => t.origin === 'transitive').length
 
   // Trace counts
   const traceStatusCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: traceLinks.length, suggested: 0, confirmed: 0, rejected: 0, stale: traceLinks.filter(t => t.is_stale).length }
-    traceLinks.forEach(t => {
+    const visible = showIndirect ? traceLinks : traceLinks.filter(t => t.origin !== 'transitive')
+    const counts: Record<string, number> = { all: visible.length, suggested: 0, confirmed: 0, rejected: 0, stale: visible.filter(t => t.is_stale).length }
+    visible.forEach(t => {
       const s = t.status?.toLowerCase()
       if (counts[s] !== undefined) counts[s]++
     })
     return counts
-  }, [traceLinks])
+  }, [traceLinks, showIndirect])
 
   if (!Number.isInteger(projectId) || projectId < 1) return <p role="alert">This project link is invalid.</p>
   if (report.isError && !project) return <div role="alert" className="space-y-3"><p>{apiError(report.error, 'The report could not be loaded.')}</p><Button onClick={() => report.refetch()}>Try again</Button></div>
@@ -192,9 +196,55 @@ export default function ReportPage() {
     <>
     {project && <PrintReport project={project} run={report.data?.run} findings={findings} links={traceLinks} reviews={report.data?.reviews || []} warnings={warnings} />}
     <div className="space-y-4 report-screen print:hidden">
-      {project && <ProjectWorkspace key={project.id} id={projectId} name={project.name} archived={!!report.data?.live.archived_at} saved={() => queryClient.invalidateQueries({ queryKey: ['project-report', projectId] })} />}
-      <section aria-label="Analysis history" className="border border-border rounded p-4 flex flex-wrap gap-4 items-end print:hidden">
-        <label className="flex-1 min-w-0 text-sm space-y-2"><span>Analysis history</span><select className="block w-full rounded border border-border bg-secondary p-2" value={selectedRun || ''} onChange={event => { updateParams({ run: event.target.value, compare: '', finding: '' }) }}>
+      {/* Breadcrumb path */}
+      <Breadcrumbs
+        items={[
+          { label: 'Specifications', href: '/projects' },
+          { label: project?.name || 'Inspection Report' },
+        ]}
+      />
+
+      {/* Inspection Header */}
+      {project && (
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-border">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-semibold text-foreground tracking-tight">
+                {project.name}
+              </h1>
+              <span className="font-mono text-xs px-1.5 py-0.2 rounded border border-border bg-secondary text-muted-foreground">
+                v{project.version}
+              </span>
+              <span className={cn(
+                "inline-flex items-center px-1.5 py-0.2 rounded-sm text-xs font-mono border uppercase",
+                statusColor(project.status)
+              )}>
+                {project.status}
+              </span>
+            </div>
+            <p className="text-xs font-mono text-muted-foreground mt-0.5">
+              {project.quality_score ? 'Evaluated' : 'Created'}: {formatDate(project.quality_score?.computed_at || project.created_at)}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 print:hidden">
+            <Button size="sm" disabled={report.data?.live.status === 'analyzing' || rerun.isPending} onClick={() => rerun.mutate()}>
+              {project.status === 'analyzing' ? 'Analyzing…' : rerun.isPending ? 'Starting…' : project.status === 'pending' ? 'Analyze' : 'Run again'}
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => window.print()}>
+              <Printer className="mr-1.5 h-3.5 w-3.5" />
+              Print
+            </Button>
+            <Button variant="outline" size="sm" disabled={!report.data?.run?.has_report} onClick={downloadTraceability}>
+              <Download className="mr-1.5 h-3.5 w-3.5" />
+              Traceability CSV
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <section aria-label="Analysis history" className="flex flex-wrap gap-3 items-end print:hidden">
+        <label className="flex-1 min-w-0 text-sm space-y-1"><span className="text-muted-foreground">Analysis history</span><select className="block w-full rounded border border-border bg-secondary p-2" value={selectedRun || ''} onChange={event => { updateParams({ run: event.target.value, compare: '', finding: '' }) }}>
           <option value="">Published report</option>{report.data?.runs.map((run: RunSummary) => <option key={run.id} value={run.id}>{formatDate(run.created_at)} — {run.status} ({run.id.slice(0, 8)})</option>)}
         </select></label>
         <Button variant="outline" disabled={report.data?.live.status === 'analyzing'} onClick={async () => { try { const draft = await historyApi.draft(projectId, report.data?.run?.revision_id); navigate(`/projects/${projectId}/revisions/${draft.data.id}`) } catch (error) { setActionError(apiError(error)) } }}>Edit a new draft</Button>
@@ -223,59 +273,11 @@ export default function ReportPage() {
       {project && <ScoreSummary project={project} />}
       {!!report.data?.snapshot?.review_carry?.stale_decisions && <p role="status" className="border rounded p-4">{report.data.snapshot.review_carry.stale_decisions} earlier review decisions were not carried forward because inputs or analysis versions changed. Review the current evidence again.</p>}
       {warnings.length > 0 && <section aria-label="Analysis warnings" className="border rounded p-4"><h2 className="font-semibold">Analysis warnings</h2><ul>{warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></section>}
-      {/* Breadcrumb path */}
-      <Breadcrumbs
-        items={[
-          { label: 'Specifications', href: '/projects' },
-          { label: project?.name || 'Inspection Report' },
-        ]}
-      />
-
-      {/* Inspection Header */}
-      {project && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-border">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-base font-semibold text-foreground tracking-tight">
-                {project.name}
-              </h1>
-              <span className="font-mono text-xs px-1.5 py-0.2 rounded border border-border bg-secondary text-muted-foreground">
-                v{project.version}
-              </span>
-              <span className={cn(
-                "inline-flex items-center px-1.5 py-0.2 rounded-sm text-xs font-mono border uppercase",
-                statusColor(project.status)
-              )}>
-                {project.status}
-              </span>
-            </div>
-            <p className="text-xs font-mono text-muted-foreground mt-0.5">
-              ID: {project.id} • {project.quality_score ? 'Evaluated' : 'Created'}: {formatDate(project.quality_score?.computed_at || project.created_at)}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 print:hidden">
-            <Button size="sm" disabled={report.data?.live.status === 'analyzing' || rerun.isPending} onClick={() => rerun.mutate()}>
-              {project.status === 'analyzing' ? 'Analyzing…' : rerun.isPending ? 'Starting…' : project.status === 'pending' ? 'Analyze' : 'Run again'}
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => window.print()}>
-              <Printer className="mr-1.5 h-3.5 w-3.5" />
-              Print
-            </Button>
-            <Button variant="outline" size="sm" disabled={!report.data?.run?.has_report} onClick={downloadTraceability}>
-              <Download className="mr-1.5 h-3.5 w-3.5" />
-              Traceability CSV
-            </Button>
-          </div>
-        </div>
-      )}
-
       {/* Tab Navigation Strip */}
       <div className="flex flex-wrap items-center border-b border-border text-sm print:hidden">
         {[
           { id: 'findings', label: 'Findings', count: findings.length },
-          { id: 'traceability', label: 'Traceability Matrix', count: traceLinks.length },
-          { id: 'overview', label: 'Summary' },
+          { id: 'traceability', label: 'Traceability', count: traceLinks.length },
           { id: 'compare', label: 'Compare revisions' },
         ].map(tab => {
           const active = activeTab === tab.id
@@ -309,14 +311,17 @@ export default function ReportPage() {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
             <SearchInput
               aria-label="Search findings"
-              placeholder="Search findings by rule ID, requirement, or explanation..."
+              placeholder="Search findings"
               value={findingSearch}
               onChange={e => setFindingSearch(e.target.value)}
-              className="max-w-md h-8 text-xs"
+              containerClassName="flex-1 max-w-md"
+              className="h-8 text-xs"
             />
 
+            <select aria-label="Review state" className="max-w-full border rounded px-2 text-sm bg-secondary" value={reviewFilter} onChange={e => updateParams({ review: e.target.value })}><option value="all">All reviews</option><option value="needs_review">Needs review</option><option value="accepted">Accepted findings</option><option value="dismissed">Dismissed findings</option></select>
+
             <div className="flex flex-wrap items-center gap-1 border border-border rounded p-0.5 bg-secondary text-xs font-mono">
-              {(['all', 'critical', 'major', 'minor', 'info'] as const).map(sev => {
+              {(['all', 'critical', 'major', 'minor', 'info'] as const).filter(sev => sev === 'all' || severityCounts[sev] || severityFilter === sev).map(sev => {
                 const count = sev === 'all' ? findings.length : (severityCounts[sev] || 0)
                 const active = severityFilter === sev
                 return (
@@ -339,8 +344,6 @@ export default function ReportPage() {
             </div>
           </div>
 
-          <label className="block">Review state<select className="block sm:inline-block sm:ml-3 max-w-full border rounded p-2 bg-secondary" value={reviewFilter} onChange={e => updateParams({ review: e.target.value })}><option value="all">All reviews</option><option value="needs_review">Needs review</option><option value="accepted">Accepted findings</option><option value="dismissed">Dismissed findings</option></select></label>
-          {selectedFinding && <SourcePanel finding={selectedFinding} requirements={sources} projectId={projectId} />}
           {/* Finding Cards List */}
           {filteredFindings.length === 0 ? (
             <EmptyState
@@ -361,8 +364,9 @@ export default function ReportPage() {
             <div className="space-y-2">
               {filteredFindings.map(f => (
                 <article key={`${report.data?.run?.id}:${f.id}`} id={`finding-${f.id}`} className="space-y-2">
-                  <button className="text-primary underline" onClick={() => updateParams({ finding: String(f.id) })}>View source for {f.requirement_id || f.rule_id}</button>
-                  <FindingItem finding={f} review={report.data?.run && <>
+                  <FindingItem finding={f} selected={selectedFinding?.id === f.id}
+                    source={selectedFinding?.id === f.id ? <SourcePanel finding={f} requirements={sources} projectId={projectId} /> : <button className="text-primary underline" onClick={() => updateParams({ finding: String(f.id) })}>View source for {f.requirement_id || 'this finding'}</button>}
+                    review={report.data?.run && <>
                     <FindingDecision runId={report.data.run.id} findingId={f.id} decision={report.data.reviews.find(item => item.finding_id === f.id)} saved={() => queryClient.invalidateQueries({ queryKey: ['project-report', projectId] })} />
                     {f.rewrite_suggestion && <SuggestionReview finding={f} projectId={projectId} run={report.data.run} decision={report.data.suggestions.find(item => item.finding_id === f.id)} saved={() => queryClient.invalidateQueries({ queryKey: ['project-report', projectId] })} />}
                   </>} />
@@ -386,7 +390,7 @@ export default function ReportPage() {
           }}>Confirm visible suggested links</Button>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1 border border-border rounded p-0.5 bg-secondary text-xs font-mono">
-              {(['all', 'suggested', 'confirmed', 'rejected', 'stale'] as const).map(status => {
+              {(['all', 'suggested', 'confirmed', 'rejected', 'stale'] as const).filter(status => status === 'all' || traceStatusCounts[status] || traceFilter === status).map(status => {
                 const active = traceFilter === status
                 return (
                   <button
@@ -409,70 +413,10 @@ export default function ReportPage() {
               })}
             </div>
 
-            <Button variant="outline" size="sm" onClick={downloadTraceability}>
-              <Download className="mr-1.5 h-3.5 w-3.5" />
-              Download Matrix (.csv)
-            </Button>
+            {indirectCount > 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showIndirect} onChange={event => updateParams({ indirect: event.target.checked ? '1' : '' })} />Include {indirectCount} indirect links</label>}
           </div>
 
           <TraceMatrix filteredTraceLinks={filteredTraceLinks} traceLinks={traceLinks} reviewBusy={reviewBusy} updateLinkStatus={updateLinkStatus} />
-        </div>
-      )}
-
-      {/* ===== TELEMETRY & OVERVIEW TAB ===== */}
-      {activeTab === 'overview' && (
-        <div className="space-y-4">
-          <div className="rounded border border-border bg-secondary divide-y sm:divide-y-0 sm:divide-x divide-border grid grid-cols-2 sm:grid-cols-4">
-            <div className="p-3.5">
-              <p className="text-xs font-mono uppercase text-muted-foreground">Evaluation Status</p>
-              <p className="text-base font-mono font-semibold text-foreground mt-0.5 capitalize">
-                {project?.status}
-              </p>
-            </div>
-            <div className="p-3.5">
-              <p className="text-xs font-mono uppercase text-muted-foreground">Total Findings</p>
-              <p className="text-base font-mono font-semibold text-foreground mt-0.5">
-                {findings.length}
-              </p>
-            </div>
-            <div className="p-3.5">
-              <p className="text-xs font-mono uppercase text-muted-foreground">Architecture Traces</p>
-              <p className="text-base font-mono font-semibold text-foreground mt-0.5">
-                {traceLinks.length}
-              </p>
-            </div>
-            <div className="p-3.5">
-              <p className="text-xs font-mono uppercase text-muted-foreground">Specification Revision</p>
-              <p className="text-base font-mono font-semibold text-foreground mt-0.5">
-                v{project?.version || 1}
-              </p>
-            </div>
-          </div>
-
-          {/* Breakdown Table */}
-          <div className="rounded border border-border bg-card overflow-hidden">
-            <div className="p-3 border-b border-border bg-secondary">
-              <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-                Defect Severity Breakdown
-              </h3>
-            </div>
-            <div className="divide-y divide-border text-xs font-mono">
-              {(['critical', 'major', 'minor', 'info'] as const).map(sev => (
-                <div key={sev} className="p-3 flex items-center justify-between hover:bg-accent/40">
-                  <div className="flex items-center gap-2">
-                    <span className={cn(
-                      "w-2 h-2 rounded-full",
-                      sev === 'critical' ? 'bg-danger' : sev === 'major' ? 'bg-warning' : sev === 'minor' ? 'bg-warning' : 'bg-primary'
-                    )} />
-                    <span className="uppercase text-foreground">{sev}</span>
-                  </div>
-                  <span className="font-semibold text-foreground">
-                    {severityCounts[sev] || 0}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       )}
 
@@ -582,6 +526,7 @@ export default function ReportPage() {
           )}
         </div>
       )}
+      {project && <ProjectWorkspace key={project.id} id={projectId} name={project.name} archived={!!report.data?.live.archived_at} saved={() => queryClient.invalidateQueries({ queryKey: ['project-report', projectId] })} />}
     </div>
     </>
   )
