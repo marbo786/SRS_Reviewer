@@ -38,7 +38,9 @@ jobs:
     - name: Offline AI contract benchmark
       run: python backend/scripts/evaluate_ai.py
     - name: Audit Python dependencies
-      run: pip-audit
+      # CVE-2026-137940: Pillow ImageMath crash. No fixed release exists yet, and neither
+      # this app nor its PDF libraries use ImageMath. Remove this once Pillow ships a fix.
+      run: pip-audit --ignore-vuln CVE-2026-137940
     - name: Compose integration smoke
       run: |
         cp backend/.env.example backend/.env
