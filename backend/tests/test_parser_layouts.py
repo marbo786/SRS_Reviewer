@@ -190,3 +190,45 @@ def test_project_diagrams_parse_cleanly_and_trace_every_requirement():
     links = build_trace_links(requirements, models["usecase"], models["sequence"], models["class"])
     findings = check_traceability(requirements, models["usecase"], models["sequence"], models["class"], links)
     assert not [f for f in findings if f["rule_id"] in {"FR-701", "FR-703", "FR-705"}]
+
+
+def test_module_scoped_identifiers_are_recognized(tmp_path):
+    def build(d):
+        d.add_heading("4.1 Registration", 2)
+        d.add_paragraph("Priority: High (Must).")
+        d.add_heading("4.1.3 Example", 3); d.add_paragraph("The page says that students must use a university address.")
+        d.add_heading("4.1.4 Functional Requirements", 3)
+        d.add_paragraph("REQ-AUTH-01: The system shall register students.\nREQ-AUTH-02: The system shall reject other addresses.")
+        d.add_heading("5.2 Safety Requirements", 2)
+        d.add_paragraph("NFR-SAF-01: Destructive actions should ask for confirmation.")
+    parsed = docx(tmp_path, build)
+    assert [r["id"] for r in parsed["requirements"]] == ["REQ-AUTH-01", "REQ-AUTH-02", "NFR-SAF-01"]
+    assert parsed["requirements"][2]["class"] == "non_functional"
+    assert parsed["unstructured_sections"] == []
+    assert not {"FR-409", "FR-410"} & {f["rule_id"] for f in run_all_srs_checks(parsed)}
+
+
+def test_traceability_matrix_rows_are_references_not_duplicates(tmp_path):
+    def build(d):
+        d.add_heading("4 System features", 1)
+        d.add_paragraph("REQ-AUTH-01: The system shall register students.")
+        d.add_paragraph("REQ-AUTH-02: The system shall sign students in.")
+        d.add_paragraph("REQ-AUTH-02: The system shall sign students out.")
+        d.add_heading("Appendix D: Traceability Matrix", 1)
+        add_table(d, [["Requirement ID", "Design element"], ["REQ-AUTH-01", "DE-1"], ["REQ-AUTH-02", "DE-2"], ["REQ-AUTH-03", "DE-3"]])
+    parsed = docx(tmp_path, build)
+    # An identifier that is never stated stays visible, and a real duplicate is still reported.
+    assert [r["id"] for r in parsed["requirements"]] == ["REQ-AUTH-01", "REQ-AUTH-02", "REQ-AUTH-02", "REQ-AUTH-03"]
+    assert [f["requirement_id"] for f in run_all_srs_checks(parsed) if f["rule_id"] == "FR-410"] == ["REQ-AUTH-02"] * 2
+    assert any("2 repeated identifiers" in note for note in parsed["notes"])
+
+
+def test_pdf_text_indented_under_an_identifier_is_one_requirement(tmp_path):
+    parsed = pdf(tmp_path, text_pdf([[
+        "4 System features",
+        "REQ-DEL-07: The button shall stay disabled until a password is typed, and a",
+        "                Cancel button shall close the dialog.",
+        "REQ-DEL-08: The system shall confirm deletion.",
+    ]]))
+    assert [r["id"] for r in parsed["requirements"]] == ["REQ-DEL-07", "REQ-DEL-08"]
+    assert parsed["requirements"][0]["text"].endswith("and a Cancel button shall close the dialog.")

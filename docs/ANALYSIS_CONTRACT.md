@@ -1,6 +1,6 @@
 # Analysis contract and supported inputs
 
-Rubric v2 was introduced by M2. The current parsers are `srs-3` / `uml-3`. Findings are evidence to review; neither a clean report nor a high score proves correctness.
+Rubric v2 was introduced by M2. The current parsers are `srs-4` / `uml-3`. Findings are evidence to review; neither a clean report nor a high score proves correctness.
 
 ## Scope and grades
 

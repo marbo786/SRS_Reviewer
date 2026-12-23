@@ -10,8 +10,11 @@ import re
 from statistics import median
 from ...core.config import get_settings
 
-REQ_ID = re.compile(r"\b(?:NFR|FR|REQ|UC|BR|DR|R)[-_]?\d+(?:\.\d+)*\b", re.I)
+# "FR-1", "FR1.2" and module-scoped identifiers such as "REQ-AUTH-01" or "NFR-SEC-03".
+REQ_ID = re.compile(r"\b(?:(?:NFR|FR|REQ|UC|BR|DR)(?:[-_][A-Z][A-Z0-9]{0,11}){1,2}[-_]|(?:NFR|FR|REQ|UC|BR|DR|R)[-_]?)\d+(?:\.\d+)*\b", re.I)
 NORMATIVE = re.compile(r"\b(?:shall|must)\b", re.I)
+# MoSCoW ratings ("Priority: High (Must)") rank a requirement; they do not state one.
+PRIORITY = re.compile(r"\bpriority\s*[:=–-]\s*[^.;]*|\(\s*must(?:[- ]have)?\s*\)", re.I)
 QUOTED = re.compile(r"“[^”]*”|\"[^\"]*\"")
 BULLET = re.compile(r"^(?:[•●▪◦‣·\uf000-\uf0ff]\s*|[*–-]\s+|\(?[a-z0-9]{1,2}[.)]\s+)")
 CITATION = re.compile(r"^\[\s*R?\d+\s*\]", re.I)
@@ -19,7 +22,8 @@ CAPTION = re.compile(r"^(?:figure|fig\.|table)\s*\d", re.I)
 # Prose that explains or tests a requirement instead of stating one.
 SUPPORTING = re.compile(r"^(?:acceptance(?: criteria| test)?|rationale|(?:illustrative )?example|notes?|verification|fit criterion)\s*[.:]", re.I)
 INFORMATIVE_SECTION = re.compile(r"\b(?:references|bibliography|glossary|acronyms|abbreviations|definitions|revision history|"
-    r"document history|contents|document conventions?|list of (?:figures|tables))\b|^appendix\b|^[A-Z]\.\d", re.I)
+    r"document history|contents|document conventions?|list of (?:figures|tables))\b|^appendix\b|^[A-Z]\.\d|"
+    r"^(?:\d+(?:\.\d+)*\.?\s+)?(?:illustrative )?examples?$", re.I)
 QUALITY_SECTION = re.compile(r"\b(?:performance|safety|security|usability|reliability|availability|quality attributes?|"
     r"maintainability|portability|business rules?)\b", re.I)
 MONTH = r"(?:january|february|march|april|may|june|july|august|september|october|november|december)"
@@ -59,7 +63,7 @@ def _is_contents_entry(text):
 
 def _has_shall(text):
     # A quoted "shall" is being talked about, not required.
-    return bool(NORMATIVE.search(QUOTED.sub(" ", text)))
+    return bool(NORMATIVE.search(PRIORITY.sub(" ", QUOTED.sub(" ", text))))
 
 
 def classification(text, section):
@@ -223,15 +227,30 @@ class Extractor:
         self.flush_pending()
         self.add(text, source_ref, [span], found)
 
+    def drop_references(self):
+        """A traceability matrix repeats identifiers; only the original statement is a requirement."""
+        def reference(item):
+            bare = item["text"].strip(" []:.").upper() == (item["id"] or "").upper()
+            return bare or bool(INFORMATIVE_SECTION.search(item["section"])) and not _has_shall(item["text"])
+
+        stated = {item["id"].casefold() for item in self.requirements if item["id"] and not reference(item)}
+        kept = [item for item in self.requirements if not item["id"] or item["id"].casefold() not in stated or not reference(item)]
+        dropped, self.requirements = len(self.requirements) - len(kept), kept
+        return dropped
+
     def result(self):
         self.flush()
+        references = self.drop_references()
         if not self.requirements:
             self.warnings.append("No requirements found. Use shall/must statements or explicit requirement identifiers.")
         notes = []
         if self.skipped:
             notes.append(f"{self.skipped} shall/must statement{'s' if self.skipped > 1 else ''} in reference, glossary, appendix, "
                 "example or acceptance text left out. Give a statement an ID if it is a requirement.")
-        return {"parser_version": "srs-3", "sections": self.sections,
+        if references:
+            notes.append(f"{references} repeated identifier{'s' if references > 1 else ''} in traceability or appendix tables "
+                "treated as references to the original requirement.")
+        return {"parser_version": "srs-4", "sections": self.sections,
             "requirements": self.requirements, "unstructured_sections": self.unstructured,
             "notes": notes, "warnings": list(dict.fromkeys(self.warnings))}
 
@@ -475,13 +494,17 @@ def extract_from_pdf(file_path):
                     same = wrapped and not BULLET.match(text) and not SUPPORTING.match(text) and (
                         unfinished and remainder[:1].islower() if _starts_with_req_id(text)
                         else unfinished or not _is_section_heading(text))
-                    if same and not (_is_section_heading(paragraph["text"]) and text[0].isupper()):
+                    # Text indented under an identifier belongs to it, however early the line broke.
+                    hanging = (_starts_with_req_id(paragraph["text"]) and unfinished and item["x0"] > paragraph["left"] + 10
+                        and item["top"] - previous["bottom"] < height * 1.2 and not _starts_with_req_id(text)
+                        and not BULLET.match(text) and not SUPPORTING.match(text))
+                    if hanging or same and not (_is_section_heading(paragraph["text"]) and text[0].isupper()):
                         paragraph["text"] = _join(paragraph["text"], text)
                         paragraph["spans"].append(span)
                         paragraph["line"] = item
                         continue
                 emit()
-                paragraph = {"text": text, "ref": f"Page {page_number}, Line {line_number}", "spans": [span], "heading": large, "line": item}
+                paragraph = {"text": text, "ref": f"Page {page_number}, Line {line_number}", "spans": [span], "heading": large, "line": item, "left": item["x0"]}
             emit()
     return out.result()
 
