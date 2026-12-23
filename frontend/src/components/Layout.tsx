@@ -14,14 +14,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation(), navigate = useNavigate()
   const [open, setOpen] = useState(false), [error, setError] = useState('')
   const [theme, setTheme] = useState(() => preference('srs-theme', 'dark'))
-  const [density, setDensity] = useState(() => preference('srs-density', 'comfortable'))
+  useEffect(() => { document.documentElement.dataset.density = preference('srs-density', 'comfortable') }, [])
   useEffect(() => { setOpen(false) }, [location.pathname])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.documentElement.classList.toggle('dark', theme === 'dark')
-    document.documentElement.dataset.density = density
-    try { localStorage.setItem('srs-theme', theme); localStorage.setItem('srs-density', density) } catch { /* Preferences work without storage. */ }
-  }, [theme, density])
+    try { localStorage.setItem('srs-theme', theme) } catch { /* Preferences work without storage. */ }
+  }, [theme])
   const navigation = <div className="flex flex-col h-full p-5 gap-6 bg-secondary">
     <Link to="/" className="flex items-center gap-2 font-semibold text-lg"><FileCheck2 aria-hidden="true" /> SRS Reviewer</Link>
     <nav aria-label="Main navigation" className="grid gap-2">
@@ -31,8 +30,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     </nav>
     <div className="mt-auto space-y-4">
       <label className="block text-sm">Appearance<select className="block w-full border rounded p-2 mt-1 bg-background" value={theme} onChange={e => setTheme(e.target.value)}><option value="dark">Dark</option><option value="light">Light</option></select></label>
-      <label className="block text-sm">Spacing<select className="block w-full border rounded p-2 mt-1 bg-background" value={density} onChange={e => setDensity(e.target.value)}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
-      <p className="text-sm break-words text-muted-foreground">{user?.name}<br />{user?.email}</p>
+      <p className="text-sm break-words text-muted-foreground">{user?.name}</p>
       <button className="border rounded px-3 py-2 w-full" onClick={async () => { try { await logout(); navigate('/login') } catch (err) { setError(apiError(err, 'Sign out failed. Try again.')) } }}>Sign out</button>
     </div>
   </div>

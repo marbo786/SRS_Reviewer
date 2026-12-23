@@ -14,7 +14,8 @@ if settings.DATABASE_URL.startswith("sqlite"):
     @event.listens_for(engine, "connect")
     def configure_sqlite(connection, _):
         connection.execute("PRAGMA foreign_keys=ON")
-        connection.execute("PRAGMA busy_timeout=5000")
+        # Extraction holds the single SQLite write lock while it parses, so other writers must outwait it.
+        connection.execute("PRAGMA busy_timeout=30000")
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

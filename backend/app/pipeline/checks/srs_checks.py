@@ -161,6 +161,32 @@ def check_nfr_no_metric(requirements: List[Dict]) -> List[Dict]:
     return findings
 
 
+def check_unstructured_sections(sections: List[Dict]) -> List[Dict]:
+    """FR-412: Flag quality sections written as prose with nothing a tester could verify."""
+    rules = get_yaml_config().get('rules', {})
+    severity = rules.get('unstructured_section', {}).get('severity', 'major')
+    lexicon = rules.get('ambiguous_words', {}).get('lexicon', [])
+    findings = []
+    for section in sections:
+        text = section.get('text', '')
+        vague = [w for w in lexicon if re.search(r'(?<!\w)' + re.escape(w) + r'(?!\w)', text, re.IGNORECASE)]
+        explanation = f'Section "{section["section"]}" describes goals but states no identifiable requirement, so nothing in it can be tested or traced.'
+        if vague:
+            explanation += ' Vague wording: ' + ', '.join(f'"{word}"' for word in vague) + '.'
+        findings.append({
+            'rule_id': 'FR-412',
+            'severity': severity,
+            'quoted_text': text[:600],
+            'explanation': explanation + ' Rewrite each obligation as a shall statement with its own ID and an agreed measure.',
+            'requirement_id': None,
+            'finding_type': 'deterministic',
+            'artifact_type': 'srs',
+            'source_ref': section.get('source_ref'),
+            'source_spans': section.get('source_spans', [])
+        })
+    return findings
+
+
 def check_warn_no_shall(requirements: List[Dict]) -> List[Dict]:
     """FR-305: Warn if no 'shall' statements found."""
     if not requirements:
@@ -188,6 +214,7 @@ def run_all_srs_checks(parsed: Dict) -> List[Dict]:
     findings += check_no_identifier(requirements)
     findings += check_duplicate_identifiers(requirements)
     findings += check_nfr_no_metric(requirements)
+    findings += check_unstructured_sections(parsed.get('unstructured_sections', []))
     for finding in findings:
         matches = [req for req in requirements if finding.get('source_ref') and req.get('source_ref') == finding['source_ref']]
         if len(matches) == 1:

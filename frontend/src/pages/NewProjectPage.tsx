@@ -202,8 +202,8 @@ export default function NewProjectPage() {
       {currentStep === 1 && (
         <div className="rounded border border-border bg-card p-4 space-y-4">
           <div className="border-b border-border pb-2">
-            <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-              Step 1: Specification Scope & Identification
+            <h3 className="text-base font-semibold">
+              Project details
             </h3>
           </div>
 
@@ -269,8 +269,8 @@ export default function NewProjectPage() {
       {currentStep === 2 && (
         <div className="rounded border border-border bg-card p-4 space-y-4">
           <div className="border-b border-border pb-2">
-            <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-              Step 2: Requirements document
+            <h3 className="text-base font-semibold">
+              Requirements document
             </h3>
           </div>
 
@@ -359,11 +359,11 @@ export default function NewProjectPage() {
       {currentStep === 3 && (
         <div className="rounded border border-border bg-card p-4 space-y-4">
           <div className="border-b border-border pb-2">
-            <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-              Step 3: Architecture Diagram Models (Optional)
+            <h3 className="text-base font-semibold">
+              {profile === 'architecture' ? 'Add all three diagrams' : 'Diagrams (not used in a requirements-only review)'}
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Attach PlantUML diagram models (.puml, .txt) to generate requirement-to-architecture traceability matrices.
+              PlantUML files (.puml, .txt): one use-case, one class and one sequence diagram.
             </p>
           </div>
 
@@ -392,7 +392,12 @@ export default function NewProjectPage() {
                     type="file"
                     accept=".txt,.puml"
                     className="text-xs text-foreground file:mr-2 file:py-1 file:px-2 file:rounded file:border file:border-border file:bg-card file:text-xs file:text-foreground file:cursor-pointer flex-1"
-                    onChange={e => setUmlFile(e.target.files?.[0] || null)}
+                    onChange={e => {
+                      const file = e.target.files?.[0] || null
+                      setUmlFile(file)
+                      const kind = file?.name.toLowerCase().match(/use[-_ ]?case|class|sequence/)?.[0]
+                      if (kind) setUmlType(kind.startsWith('use') ? 'usecase' : kind)
+                    }}
                   />
                   <Button
                     type="button"
@@ -412,7 +417,7 @@ export default function NewProjectPage() {
           {umlFiles.length > 0 ? (
             <div className="space-y-1.5">
               <p className="text-xs font-mono uppercase text-muted-foreground">
-                Attached Architecture Models ({umlFiles.length})
+                Attached diagrams ({umlFiles.length})
               </p>
               <div className="divide-y divide-border border border-border rounded bg-secondary overflow-hidden">
                 {umlFiles.map((item, idx) => (
@@ -440,7 +445,7 @@ export default function NewProjectPage() {
             </div>
           ) : (
             <p className="text-xs text-muted-foreground italic">
-              No architecture models attached. You may continue without UML models.
+              {profile === 'architecture' ? 'No diagrams attached yet.' : 'You can continue without diagrams.'}
             </p>
           )}
 
@@ -461,33 +466,33 @@ export default function NewProjectPage() {
       {currentStep === 4 && (
         <div className="rounded border border-border bg-card p-4 space-y-4">
           <div className="border-b border-border pb-2">
-            <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-              Step 4: Confirm files and scope
+            <h3 className="text-base font-semibold">
+              Confirm files and scope
             </h3>
           </div>
 
           <div className="divide-y divide-border border border-border rounded bg-secondary text-xs font-mono">
             <div className="p-3 flex items-center justify-between">
-              <span className="text-muted-foreground">SPECIFICATION IDENTIFIER</span>
+              <span className="text-muted-foreground">Project</span>
               <span className="text-foreground font-medium">{name}</span>
             </div>
 
             {description && (
               <div className="p-3 flex items-start justify-between">
-                <span className="text-muted-foreground">SCOPE / DESCRIPTION</span>
+                <span className="text-muted-foreground">Description</span>
                 <span className="text-foreground max-w-sm text-right font-sans text-xs">{description}</span>
               </div>
             )}
 
             <div className="p-3 flex items-center justify-between">
-              <span className="text-muted-foreground">SRS DOCUMENT</span>
+              <span className="text-muted-foreground">SRS document</span>
               <span className="text-success">
                 {srsFile ? `${srsFile.name} (${formatFileSize(srsFile.size)})` : 'None'}
               </span>
             </div>
 
             <div className="p-3 flex items-center justify-between">
-              <span className="text-muted-foreground">ARCHITECTURE MODELS</span>
+              <span className="text-muted-foreground">Diagrams</span>
               <span className="text-foreground">
                 {umlFiles.length > 0 ? `${umlFiles.length} file(s) attached` : 'None attached'}
               </span>

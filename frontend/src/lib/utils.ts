@@ -5,6 +5,20 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+// Rule codes share the FR- prefix with requirements, so the interface shows names.
+const RULE_NAMES: Record<string, string> = {
+  'FR-305': 'No requirements', 'FR-401': 'Vague wording', 'FR-402': 'Several obligations', 'FR-403': 'Hard to test',
+  'FR-404': 'Conflict', 'FR-405': 'Missing section', 'FR-409': 'Missing ID', 'FR-410': 'Duplicate ID',
+  'FR-411': 'No measurable target', 'FR-412': 'Untestable section', 'FR-601': 'Disconnected actor',
+  'FR-602': 'Disconnected use case', 'FR-603': 'Empty class', 'FR-604': 'No multiplicity', 'FR-605': 'Undefined class',
+  'FR-606': 'Unknown operation', 'FR-609': 'Duplicate name', 'FR-701': 'Requirement without use case',
+  'FR-702': 'Use case without requirement', 'FR-703': 'Use case without sequence', 'FR-704': 'Message without use case',
+  'FR-705': 'No class trace', 'SYS-WARN': 'Analysis warning',
+}
+export function ruleName(ruleId: string) {
+  return RULE_NAMES[ruleId] || `Rule ${ruleId}`
+}
+
 export function severityColor(severity: string): string {
   switch (severity?.toLowerCase()) {
     case 'critical':

@@ -8,11 +8,12 @@ export function ScoreSummary({ project }: { project: Project }) {
         </div>
         {project.quality_score.details ? <>
           <div className="grid sm:grid-cols-3 gap-4">{Object.entries(project.quality_score.details.categories).map(([name, category]) => <div key={name}>
-            <h3 className="capitalize text-sm text-muted-foreground">{name}</h3>
+            <h3 className="text-sm text-muted-foreground">{name === 'uml' ? 'UML' : name[0].toUpperCase() + name.slice(1)}</h3>
             <p>{!category.applicable ? 'Not applicable' : category.percentage == null ? 'Not evaluated' : `${category.percentage.toFixed(1)}%`}</p>
+            {category.applicable && category.percentage != null && <div aria-hidden="true" className="h-1.5 my-1 max-w-[12rem] rounded bg-accent overflow-hidden"><div className="h-full bg-primary" style={{ width: `${category.percentage}%` }} /></div>}
             {category.applicable && <p className="text-sm text-muted-foreground">{category.eligible_count} eligible · {category.weight}% weight · {category.contribution == null ? 'no contribution' : `${category.contribution.toFixed(1)} points`}</p>}
           </div>)}</div>
-          <p className="text-sm text-muted-foreground">{project.quality_score.details.note} Rubric {project.quality_score.details.rubric_version}; {project.analysis_mode} mode.</p>
+          <details className="text-sm text-muted-foreground"><summary className="cursor-pointer">How this score works</summary><p className="mt-1">{project.quality_score.details.note} Rubric {project.quality_score.details.rubric_version}; {project.analysis_mode} mode.</p></details>
         </> : <p className="text-sm text-amber-300">Legacy score: this result predates the current rubric and is not comparable to new assessments.</p>}
       </section>
 }

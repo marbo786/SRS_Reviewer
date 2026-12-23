@@ -4,13 +4,21 @@ import hashlib
 from ...core.config import get_settings
 
 ELEMENT = r'(?:"[^"\n]+"|\([^\n)]+\)|:[^:\n]+:|[\w.$]+)'
-ARROW = r'[<|o*]*[-.]+(?:left|right|up|down)?[-.]*[>|o*]*'
-DECLARATION = re.compile(rf'^\s*(actor|usecase|participant|boundary|control|entity|database|collections|queue|class|interface|abstract\s+class)\s+({ELEMENT})(?:\s+as\s+([\w.$]+))?', re.I)
-DECORATION = re.compile(r"^(?:@(?:start|end)uml|title\b|skinparam\b|hide\b|show\b|left to right direction|top to bottom direction|autonumber\b|activate\b|deactivate\b|return\b|newpage\b|scale\b|\}|$)", re.I)
+ARROW = r'[<|o*x]*[-.]+(?:\[[^\]\n]*\])?(?:left|right|up|down|[lrud](?=[-.]))?[-.]*(?:>{1,2}(?:[ox](?=\s))?|\|>|[|o*]*)'
+DECLARATION = re.compile(rf'^\s*(actor|usecase|participant|boundary|control|entity|database|collections|queue|class|interface|enum|abstract(?:\s+class)?)\s+({ELEMENT})(?:\s+as\s+("[^"\n]+"|\([^\n)]+\)|[\w.$]+))?', re.I)
+DECORATION = re.compile(r"^(?:@(?:start|end)uml|title\b|skinparam\b|hide\b|show\b|left to right direction|top to bottom direction|autonumber\b|activate\b|deactivate\b|return\b|newpage\b|scale\b|remove\b|allowmixing\b|(?:center\s+|left\s+|right\s+)?(?:header|footer)\b|autoactivate\b|create\b|destroy\b|caption\b|\}|$)", re.I)
+# Visual grouping never changes which symbols exist or how they connect.
+CONTAINER = re.compile(r'^(?:rectangle|package|namespace|frame|folder|node|cloud|component|together|box)\b[^{]*\{$', re.I)
+FRAGMENT = re.compile(r"^(?:(?:alt|else|opt|loop|par|break|critical|group|end|box|ref over)\b.*|==.*==|\.\.\..*|\|\|.*|--+)$", re.I)
+BLOCK_NOTE = re.compile(r"^(?:[hr]?note\b(?![^\n]*:)(?!.*\bas\b)|legend\b|(?:header|footer|title)$)", re.I)
 
 
 def label(value):
-    return value.strip().strip('"').strip("()").strip(":").strip()
+    value = re.sub(r"\s*\\n\s*", " ", value).strip()  # PlantUML writes a label line break as a literal backslash-n.
+    for opening, closing in ['""', "()", "::"]:
+        if len(value) > 1 and value[0] == opening and value[-1] == closing:
+            value = value[1:-1].strip()
+    return value
 
 
 def split_parameters(value):
@@ -49,7 +57,7 @@ def operation_signature(value):
 
 
 def detect_diagram_type(text):
-    if re.search(r"(?m)^\s*(?:abstract\s+)?(?:class|interface)\b", text):
+    if re.search(r"(?m)^\s*(?:abstract\s+)?(?:class|interface|enum)\b", text):
         return "class"
     if re.search(r"(?m)^\s*(?:participant|boundary|control|entity|database)\b", text):
         return "sequence"
@@ -62,12 +70,13 @@ def detect_diagram_type(text):
 
 def parse_plantuml(text, diagram_type=None, diagram_id="diagram"):
     kind = diagram_type or detect_diagram_type(text)
-    model = {"type": kind, "diagram_id": diagram_id, "parser_version": "uml-2", "warnings": [],
+    model = {"type": kind, "diagram_id": diagram_id, "parser_version": "uml-3", "warnings": [],
         "actors": [], "use_cases": [], "classes": [], "participants": [], "messages": [],
         "relationships": [], "associations": []}
     symbols, pending, namespaces = {}, [], []
     current_class = None
     block_comment = False
+    skipped_block = None  # Closing pattern of a note, legend or style block.
 
     def add(collection, name, alias, line, implicit=False):
         if alias in symbols:
@@ -103,25 +112,45 @@ def parse_plantuml(text, diagram_type=None, diagram_id="diagram"):
             continue
         if not line or line.startswith("'"):
             continue
+        if skipped_block:
+            if re.match(skipped_block, line, re.I):
+                skipped_block = None
+            continue
         if current_class is not None:
             if line == "}":
                 current_class = None
             else:
                 member(line)
             continue
+        if BLOCK_NOTE.match(line):
+            skipped_block = r"end\s*[hr]?note|end\s*(?:legend|header|footer|title)"
+            continue
+        if re.match(r"^(?:[hr]?note\b|skinparam\b[^{]*$)", line, re.I):
+            continue
+        if re.match(r"^(?:skinparam\b.*|<style>)", line, re.I):
+            skipped_block = r"</style>" if line.startswith("<") else r"\}"
+            continue
         namespace = re.match(r'^(?:namespace|package)\s+([\w.]+)\s*\{', line)
         if namespace:
             namespaces.append(namespace[1]); continue
+        if CONTAINER.match(line):
+            namespaces.append(None); continue
         if line == "}" and namespaces:
             namespaces.pop(); continue
         declaration = DECLARATION.match(line)
         if declaration:
             token, name, alias = declaration.groups()
-            token, name = token.lower(), label(name)
-            if kind == "class" and token in {"class", "interface", "abstract class"}:
-                qualified = ".".join([*namespaces, name])
+            if alias and alias[0] in '"(':  # `usecase UC1 as "Run review"` puts the label last.
+                name, alias = alias, label(name)
+            token, name = " ".join(token.lower().split()), label(name)
+            if kind == "class" and token in {"class", "interface", "enum", "abstract", "abstract class"}:
+                qualified = ".".join([*filter(None, namespaces), name])
                 current_class = add("classes", qualified, alias or qualified, number)
                 current_class.update(attributes=[], operations=[], operation_signatures=[], declaration=token)
+                for keyword, parents in re.findall(r"\b(extends|implements)\s+([\w.$]+(?:\s*,\s*[\w.$]+)*)", line):
+                    for parent in re.split(r"\s*,\s*", parents):
+                        pending.append({"source": alias or qualified, "target": parent, "relation": "--|>" if keyword == "extends" else "..|>",
+                            "label": "", "source_multiplicity": None, "target_multiplicity": None, "line": number})
                 if "{" in line:
                     body = line.split("{", 1)[1]
                     if "}" in body:
@@ -134,7 +163,7 @@ def parse_plantuml(text, diagram_type=None, diagram_id="diagram"):
             collection = "actors" if kind == "usecase" and token == "actor" else "use_cases" if kind == "usecase" and token == "usecase" else "participants" if kind == "sequence" else None
             if collection:
                 add(collection, name, alias or name, number); continue
-        relation = re.match(rf'^({ELEMENT})\s*("[^"\n]*")?\s*({ARROW})\s*("[^"\n]*")?\s*({ELEMENT})(?:\s*:\s*(.*))?$', line)
+        relation = re.match(rf'^({ELEMENT})\s*("[^"\n]*")?\s*({ARROW})\s*("[^"\n]*")?\s*({ELEMENT})\s*(?:\+\+|--|\*\*|!!)?(?:\s*:\s*(.*))?$', line)
         if relation:
             source, source_multiplicity, arrow, target_multiplicity, target, caption = relation.groups()
             # Arrow direction is semantic for sequence calls, not visual left-to-right order.
@@ -149,6 +178,8 @@ def parse_plantuml(text, diagram_type=None, diagram_id="diagram"):
             pending.append({"source": label(source), "target": label(target), "relation": arrow,
                 "label": caption or "", "source_multiplicity": source_multiplicity,
                 "target_multiplicity": target_multiplicity, "line": number})
+            continue
+        if kind == "sequence" and FRAGMENT.match(line):
             continue
         if kind == "usecase":
             implicit = re.fullmatch(r'(\([^)]*\)|:[^:]+:)(?:\s+as\s+([\w.$]+))?', line)
@@ -174,7 +205,7 @@ def parse_plantuml(text, diagram_type=None, diagram_id="diagram"):
                 "from": source["alias"], "to": target["alias"], "from_id": source["id"], "to_id": target["id"],
                 "receiver": target["name"], "message": relation["label"], "arrow": relation["relation"],
                 "operation": signature["name"] if signature else None, "arity": signature["arity"] if signature else None,
-                "is_reply": relation["relation"].startswith("--"),
+                "is_reply": "--" in re.sub(r"\[[^\]]*\]", "", relation["relation"]),
                 "source_ref": f"Line {relation['line']}", "source_spans": [{"kind": "uml", "line": relation["line"], "diagram_id": diagram_id}]}
             model["messages"].append(message)
         else:

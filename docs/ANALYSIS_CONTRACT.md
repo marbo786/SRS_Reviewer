@@ -1,6 +1,6 @@
 # Analysis contract and supported inputs
 
-Rubric v2 and parsers `srs-2` / `uml-2` are introduced by M2. Findings are evidence to review; neither a clean report nor a high score proves correctness.
+Rubric v2 was introduced by M2. The current parsers are `srs-3` / `uml-3`. Findings are evidence to review; neither a clean report nor a high score proves correctness.
 
 ## Scope and grades
 
@@ -14,7 +14,13 @@ Legacy scores retain their original values and have no v2 details. Do not compar
 
 ## Extraction
 
-DOCX paragraphs and tables are read in body order. Heading styles and numbered headings set the current section. Table headers normalize underscores, hyphens, and repeated whitespace to a single space before matching; accepted ID labels are `id`, `identifier`, `requirement id`, `requirement identifier`, `req id`, and `reqid`, and accepted statement labels are `requirement`, `statement`, `description`, `requirement description`, and `requirement statement`. Rows without recognized headers are combined conservatively. Merged cells are deduplicated within a row. Requirements use whole-word `shall` or `must`, or a leading authored ID in the supported FR/NFR/REQ/UC/R numeric family. Wrapped incomplete statements can continue in lowercase text; independent prose is not appended after a completed sentence.
+DOCX paragraphs and tables are read in body order. Heading styles and numbered headings set the current section. Table headers normalize underscores, hyphens, and repeated whitespace to a single space before matching; accepted labels are listed in `ID_LABELS` and `STATEMENT_LABELS` in `backend/app/pipeline/srs/parser.py`. When both columns are recognized, only they are read, so feature, priority, test and status columns never enter the requirement text, and the ID column is authoritative for project-specific schemes such as `LOGIN-06`. Cards with one field per row (`Requirement ID | FR-1`) are also read. Rows without recognized headers are combined conservatively. Merged cells are deduplicated within a row. Requirements use whole-word `shall` or `must`, or a leading authored ID in the supported FR/NFR/REQ/BR/DR/UC/R numeric family, including `FR-1.2` and `FR_1`. An ID on its own line or in a heading labels the statement that follows it. Wrapped incomplete statements can continue in lowercase text; independent prose is not appended after a completed sentence.
+
+PDF text lines are joined into paragraphs when the next word could not have fitted on the previous line. Ruled PDF tables use the same rules as DOCX tables and may continue on the next page without a repeated header.
+
+Statements without an ID are left out when they sit in references, glossary, contents, revision history or appendix sections, inside quotation marks, or in text labelled Acceptance, Example, Rationale, Note or Verification. The extraction records how many were left out in `notes`; notes do not affect the grade.
+
+FR-412 reports a quality or business-rule section that contains prose but no identifiable requirement. It is one major finding per section.
 
 Expected SRS sections (`expected_sections` in `backend/config.yaml`) are modeled as slots of accepted alternatives (a list of lists; the legacy flat-list format remains supported). Leading section numbers are stripped and names are matched on word/hyphen boundaries so `Functional requirements` does not match `Nonfunctional requirements` or `Non-functional requirements`, and Word auto-numbered headings match by name without requiring bare numbers. The default slots are: `Introduction`, `Overall description`, `External interface requirements`, `System features` / `Functional requirements`, `Nonfunctional requirements` / `Non-functional requirements`, and `Other requirements`.
 
@@ -26,7 +32,7 @@ NFR classification includes its reason and confidence category. Numeric-threshol
 
 Supported declarations include actors, use cases, classes/interfaces, namespaces/packages, and sequence participants. Quoted labels and aliases are retained as separate symbol identities. Repeated display labels are diagnosed without collapsing their occurrences. Inline use cases `(Name)` and actors `:Name:` are supported. Relationship endpoints resolve through the symbol table.
 
-Class operations retain visibility, parameters, return type, and argument count. Sequence calls resolve their receiving participant/class and supported overload arity; an operation on another class cannot satisfy the call. This is not a type checker. Dashed reply messages are excluded from operation-call checks. Unsupported structural syntax produces a warning. Templates/generics, macros/preprocessors, activity/component diagrams, and arbitrary PlantUML syntax are not guaranteed. PlantUML is never executed, and external includes are rejected.
+Class operations retain visibility, parameters, return type, and argument count. Sequence calls resolve their receiving participant/class and supported overload arity; an operation on another class cannot satisfy the call. This is not a type checker. Dashed reply messages are excluded from operation-call checks. Containers, notes, style blocks, sequence fragments, dividers, activation marks, colored arrows, enums and `extends`/`implements` are accepted. Other unsupported syntax produces a warning. Templates/generics, macros/preprocessors, activity/component diagrams, and arbitrary PlantUML syntax are not guaranteed. PlantUML is never executed, and external includes are rejected.
 
 Tracing checks all available supported pairs, uses exact normalized authored-ID tokens, and records inference method and transitive path evidence. FR-1 does not match FR-10. Graph traversal terminates in cycles and excludes rejected/stale links from reviewed coverage. Requirements/use-case links, use-case/sequence links, sequence orphans, and classes without a requirement path are checked where applicable. Legacy decisions are mapped only when endpoints resolve uniquely; otherwise they become stale.
 
