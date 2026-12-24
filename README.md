@@ -218,3 +218,5 @@ On the roadmap: PDF/DOCX report exports, corrected-document output, configurable
 ## License
 
 [MIT](LICENSE)
+
+
