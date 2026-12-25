@@ -112,7 +112,9 @@ def validate_isolated(content, filename, *, extract=False):
         # A Windows venv launcher spawns a second interpreter; killing the launcher
         # alone leaves that child running. Execute the base interpreter directly.
         executable = getattr(sys, "_base_executable", sys.executable)
-        environment = {**os.environ, "PYTHONPATH": sysconfig.get_path("purelib") + os.pathsep + os.environ.get("PYTHONPATH", "")}
+        paths = list(dict.fromkeys([p for p in (sysconfig.get_path("platlib"), sysconfig.get_path("purelib")) if p]))
+        existing = os.environ.get("PYTHONPATH", "")
+        environment = {**os.environ, "PYTHONPATH": os.pathsep.join([*paths, *([existing] if existing else [])])}
         mode = extract if isinstance(extract, str) else "extract" if extract else "validate"
         result = subprocess.run([executable, "-m", "app.core.validate_document", filename, json.dumps(budgets), mode],
             input=content, capture_output=True, timeout=settings.PARSER_TIMEOUT_SECONDS,
@@ -162,10 +164,20 @@ def store_artifact(db, project, kind, content, format, filename, *, revision=Non
     try:
         with path.open("xb") as output:
             output.write(content)
-        # All derived draft data must be re-extracted after a source change.
-        db.query(Requirement).filter_by(revision_id=revision.id).delete()
-        db.query(UMLElement).filter_by(revision_id=revision.id).delete()
-        revision.canonical_inputs, revision.extraction_confirmed = None, False
+        # Derived draft data must be re-extracted after a source change.
+        # Replacing/adding a UML file preserves SRS requirement corrections.
+        if kind == "srs":
+            db.query(Requirement).filter_by(revision_id=revision.id).delete()
+            db.query(UMLElement).filter_by(revision_id=revision.id).delete()
+            revision.canonical_inputs = None
+        elif revision.canonical_inputs is not None:
+            from copy import deepcopy
+            db.query(UMLElement).filter_by(revision_id=revision.id).delete()
+            updated = deepcopy(revision.canonical_inputs)
+            if artifact and artifact.id is not None:
+                updated.get("artifacts", {}).pop(str(artifact.id), None)
+            revision.canonical_inputs = updated
+        revision.extraction_confirmed = False
         if not artifact:
             artifact = Artifact(project_id=project.id, revision_id=revision.id, artifact_type=kind)
             db.add(artifact)

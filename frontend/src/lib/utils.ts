@@ -26,7 +26,7 @@ export function severityColor(severity: string): string {
     case 'major':
       return 'bg-warning/10 text-warning border-warning/30'
     case 'minor':
-      return 'bg-warning/10 text-[#C4AC55] border-warning/30'
+      return 'bg-warning/10 text-warning border-warning/30'
     case 'info':
       return 'bg-primary/10 text-primary border-primary/30'
     default:

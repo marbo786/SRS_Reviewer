@@ -36,7 +36,7 @@ def purge_expired(db, *, apply=False, now=None):
         db.flush()
         db.query(SuggestionDecision).filter(SuggestionDecision.run_id.in_(runs)).delete(synchronize_session=False)
         db.query(ReviewDecision).filter(ReviewDecision.run_id.in_(runs)).delete(synchronize_session=False)
-        for model in (RunFinding, RunTraceLink, RunQualityScore, OutboxEvent, RunStage, SuggestionDecision):
+        for model in (RunFinding, RunTraceLink, RunQualityScore, OutboxEvent, RunStage):
             db.query(model).filter(model.run_id.in_(runs)).delete(synchronize_session=False)
         for model in (Requirement, UMLElement):
             db.query(model).filter(model.revision_id.in_(revisions)).delete(synchronize_session=False)

@@ -51,8 +51,8 @@ export default function DraftPage() {
     return { project: project.data, revision: revision.data, canonical: extraction.data.canonical as { artifacts: Record<string, Extraction> } | null }
   }, enabled: Number.isInteger(pid) && Number.isInteger(rid) })
   const command = useMutation({ mutationFn: (work: () => Promise<unknown>) => work(),
-    onSuccess: async () => { setUploadProgress(null); setError(''); setNotice('Changes saved.'); await cache.invalidateQueries({ queryKey: ['draft', pid, rid] }); await cache.invalidateQueries({ queryKey: ['project-report', pid] }) },
-    onError: value => { setUploadProgress(null); setNotice(''); setError(apiError(value)); },
+    onSuccess: async () => { setConfirmed(null); setUploadProgress(null); setError(''); setNotice('Changes saved.'); await cache.invalidateQueries({ queryKey: ['draft', pid, rid] }); await cache.invalidateQueries({ queryKey: ['project-report', pid] }) },
+    onError: value => { setConfirmed(null); setUploadProgress(null); setNotice(''); setError(apiError(value)); },
   })
   const revision = query.data?.revision
   const act = (work: (revision: Revision) => Promise<unknown>) => { if (revision) { setNotice(''); setError(''); command.mutate(() => work(revision)) } }
@@ -74,7 +74,7 @@ export default function DraftPage() {
     </header>
     {readOnly && <p className="p-4 border rounded">This revision has been analyzed. Create a draft from the report to make further changes.</p>}
     {notice && <p role="status" className="text-success">{notice}</p>}
-    {error && <div role="alert" className="border border-red-300 rounded p-4 space-y-2"><p>{error}</p><Button variant="outline" onClick={() => query.refetch()}>Refresh draft</Button></div>}
+    {error && <div role="alert" className="border border-danger text-danger rounded p-4 space-y-2"><p>{error}</p><Button variant="outline" onClick={() => query.refetch()}>Refresh draft</Button></div>}
     <details open={!query.data?.canonical} className="rounded border border-border p-5 bg-card"><summary className="cursor-pointer font-semibold">Scope and source files ({revision.artifacts.length})</summary><div className="mt-4 space-y-6">
     <section aria-labelledby="scope-heading" className="space-y-3">
       <h2 id="scope-heading" className="font-semibold">Analysis scope</h2>

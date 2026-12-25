@@ -390,7 +390,7 @@ export default function NewProjectPage() {
                     aria-label="PlantUML file"
                     ref={umlInputRef}
                     type="file"
-                    accept=".txt,.puml"
+                    accept=".txt,.puml,.plantuml"
                     className="text-xs text-foreground file:mr-2 file:py-1 file:px-2 file:rounded file:border file:border-border file:bg-card file:text-xs file:text-foreground file:cursor-pointer flex-1"
                     onChange={e => {
                       const file = e.target.files?.[0] || null

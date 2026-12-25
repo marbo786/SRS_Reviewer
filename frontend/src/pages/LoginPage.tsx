@@ -102,7 +102,6 @@ export default function LoginPage() {
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                tabIndex={-1}
               >
                 {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               </button>
@@ -113,7 +112,7 @@ export default function LoginPage() {
             Authenticate
           </Button>
         </form>
-        <Link className="block text-sm text-blue-300 underline" to="/forgot-password">Forgot your password?</Link>
+        <Link className="block text-sm text-primary underline" to="/forgot-password">Forgot your password?</Link>
 
         <div className="pt-2 border-t border-border text-center text-xs text-muted-foreground">
           <span>Unregistered operator? </span>

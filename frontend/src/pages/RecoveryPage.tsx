@@ -32,13 +32,13 @@ export default function RecoveryPage({ mode }: { mode: 'request' | 'reset' | 've
   return <main className="min-h-screen flex items-center justify-center p-6 bg-background text-foreground">
     <div className="w-full max-w-md space-y-6 rounded border border-border bg-card p-8">
       <h1 className="text-xl font-semibold">{title}</h1>
-      {error && <p role="alert" className="text-red-300">{error}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
       {message ? <p role="status">{message}</p> : <form onSubmit={submit} className="space-y-4">
         {mode === 'request' && <div className="space-y-2"><Label htmlFor="email">Email address</Label><Input id="email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></div>}
         {mode === 'reset' && <div className="space-y-2"><Label htmlFor="password">New password (12–128 characters)</Label><Input id="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" required value={password} onChange={e => setPassword(e.target.value)} /></div>}
         {mode !== 'request' && !token ? <p role="alert">This link has no token. Request a new link.</p> : <Button disabled={busy} type="submit">{busy ? 'Please wait…' : mode === 'verify' ? 'Verify email' : mode === 'request' ? 'Send reset link' : 'Save password'}</Button>}
       </form>}
-      <Link className="block text-blue-300 underline" to="/login">Back to sign in</Link>
+      <Link className="block text-primary underline" to="/login">Back to sign in</Link>
     </div>
   </main>
 }

@@ -70,6 +70,7 @@ export function SuggestionReview({ finding, projectId, run, decision, saved }: {
       pending.current = null
       await saved()
     } catch (error) {
+      if ((error as { response?: unknown })?.response) pending.current = null
       setError(apiError(error, 'The decision could not be saved. Retry or refresh to check its status.'))
     } finally { setBusy(false) }
   }

@@ -19,7 +19,7 @@ export default function AccountPage() {
     <h1 className="text-2xl font-semibold">Your account</h1>
     <p>{user?.name}</p><p>{user?.email}</p>
     <p>Email {user?.email_verified ? 'verified' : 'awaiting verification'}</p>
-    {error && <p role="alert" className="text-red-300">{error}</p>}
+    {error && <p role="alert" className="text-danger">{error}</p>}
     {message && <p role="status">{message}</p>}
     {!user?.email_verified && <div className="flex flex-wrap gap-3">
       <Button disabled={busy} onClick={verify}>{busy ? 'Sending…' : 'Send verification link'}</Button>

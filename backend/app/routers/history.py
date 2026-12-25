@@ -167,9 +167,16 @@ def remove_artifact(project_id: int, revision_id: int, artifact_id: int, if_matc
     if not artifact:
         raise HTTPException(404, 'Artifact not found')
     path = artifact.file_path
-    db.query(Requirement).filter_by(revision_id=revision.id).delete()
-    db.query(UMLElement).filter_by(revision_id=revision.id).delete()
-    revision.canonical_inputs, revision.extraction_confirmed = None, False
+    if artifact.artifact_type == 'srs':
+        db.query(Requirement).filter_by(revision_id=revision.id).delete()
+        db.query(UMLElement).filter_by(revision_id=revision.id).delete()
+        revision.canonical_inputs = None
+    elif revision.canonical_inputs is not None:
+        db.query(UMLElement).filter_by(revision_id=revision.id).delete()
+        updated = deepcopy(revision.canonical_inputs)
+        updated.get('artifacts', {}).pop(str(artifact.id), None)
+        revision.canonical_inputs = updated
+    revision.extraction_confirmed = False
     db.delete(artifact)
     service.audit(db, project, user.id, 'artifact_removed', revision_id=revision.id, artifact_id=artifact.id)
     db.commit(); remove_unreferenced_file(db, path)
@@ -194,7 +201,9 @@ def extract(project_id: int, revision_id: int, if_match: str | None = Header(Non
     project = require_project_access(db, user, project_id)
     revision = service.revision_for(db, project, revision_id)
     service.edit_draft(db, project, revision, expected_version(if_match))
-    if not revision.canonical_inputs:
+    artifacts = db.query(Artifact).filter_by(revision_id=revision.id).all()
+    existing_ids = set((revision.canonical_inputs or {}).get('artifacts', {}).keys())
+    if not revision.canonical_inputs or any(str(a.id) not in existing_ids for a in artifacts):
         extract_draft(db, revision)
     service.audit(db, project, user.id, 'draft_extracted', revision_id=revision.id)
     db.commit()

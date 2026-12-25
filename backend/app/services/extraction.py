@@ -40,10 +40,16 @@ def extract_artifact(artifact):
 
 
 def extract_draft(db, revision):
-    inputs = {'artifacts': {}, 'edits': []}
+    existing = deepcopy(revision.canonical_inputs) if revision.canonical_inputs else {'artifacts': {}, 'edits': []}
+    inputs = {'artifacts': existing.get('artifacts', {}), 'edits': existing.get('edits', [])}
+    valid_ids = set()
     for artifact in db.query(Artifact).filter_by(revision_id=revision.id).order_by(Artifact.id):
         artifact_manifest(artifact)
-        inputs['artifacts'][str(artifact.id)] = extract_artifact(artifact)
+        key = str(artifact.id)
+        valid_ids.add(key)
+        if key not in inputs['artifacts']:
+            inputs['artifacts'][key] = extract_artifact(artifact)
+    inputs['artifacts'] = {k: v for k, v in inputs['artifacts'].items() if k in valid_ids}
     revision.canonical_inputs, revision.extraction_confirmed = inputs, False
     persist_elements(db, revision)
     return inputs

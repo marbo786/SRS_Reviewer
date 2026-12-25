@@ -10,7 +10,7 @@ export function PrintReport({ project, run, findings, links, reviews, warnings }
     <p>Overall: {project.quality_score?.overall_score == null ? 'Not graded' : `${project.quality_score.overall_score.toFixed(1)} / 100`}</p>
     <p>{project.quality_score?.details?.note}</p>
     {Object.entries(project.quality_score?.details?.categories || {}).map(([key, value]) => <p key={key}>{key}: {!value.applicable ? 'Not applicable' : value.percentage == null ? 'Not evaluated' : `${value.percentage.toFixed(1)}%`}; eligible {value.eligible_count}; weight {value.weight}%; contribution {value.contribution ?? 'not evaluated'}</p>)}
-    {Object.entries(project.quality_score?.details?.ai_coverage || {}).map(([key, value]) => <p key={key}>{key}: {value.reviewed}/{value.total} reviewed. {value.note}</p>)}
+    {Object.entries(project.quality_score?.details?.ai_coverage || {}).map(([key, value]) => <p key={key}>{key}: {value.reviewed}/{value.total ?? value.shortlisted ?? 0} reviewed{value.total_possible !== undefined ? ` (from ${value.total_possible} possible)` : ''}. {value.note}</p>)}
     {warnings.map((warning, index) => <p key={index}>{warning}</p>)}
     <h2>All findings ({findings.length})</h2>
     {findings.map(finding => <article key={finding.id}><h3>{finding.severity} · {finding.rule_id} · {finding.requirement_id}</h3><p>{finding.explanation}</p><p>Source: {finding.source_ref || 'Not recorded'}</p><p>{finding.quoted_text}</p><p>Review: {reviews.find(review => review.finding_id === finding.id)?.status || 'needs review'}</p>{finding.rewrite_suggestion && <><p>Proposed text (human review required): {finding.rewrite_suggestion}</p><p>{finding.rewrite_semantic_review?.explanation}</p></>}</article>)}

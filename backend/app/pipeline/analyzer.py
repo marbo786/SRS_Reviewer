@@ -149,6 +149,10 @@ async def run_analysis_pipeline(project_id, _db=None, *, run_id=None):
         publish_run(db, project, run, findings, candidates, scores, extracted, artifacts)
         run.lease_expires_at = None
         db.commit()
+    except asyncio.CancelledError:
+        if run and token:
+            jobs.finish_failure(db, run.id, token)
+        raise
     except jobs.JobCancelled:
         if run and token:
             jobs.finish_failure(db, run.id, token, cancelled=True)

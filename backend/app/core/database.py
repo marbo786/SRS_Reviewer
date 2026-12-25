@@ -16,6 +16,9 @@ if settings.DATABASE_URL.startswith("sqlite"):
         connection.execute("PRAGMA foreign_keys=ON")
         # Extraction holds the single SQLite write lock while it parses, so other writers must outwait it.
         connection.execute("PRAGMA busy_timeout=30000")
+        if ":memory:" not in settings.DATABASE_URL:
+            connection.execute("PRAGMA journal_mode=WAL")
+            connection.execute("PRAGMA synchronous=NORMAL")
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

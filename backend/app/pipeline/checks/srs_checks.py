@@ -27,7 +27,9 @@ def check_ambiguous_words(requirements: List[Dict]) -> List[Dict]:
                 'requirement_id': req.get('id'),
                 'finding_type': 'deterministic',
                 'artifact_type': 'srs',
-                'source_ref': req.get('source_ref')
+                'source_ref': req.get('source_ref'),
+                'source_spans': req.get('source_spans', []),
+                'element_id': req.get('internal_id')
             })
     return findings
 
@@ -49,7 +51,9 @@ def check_multiple_shall(requirements: List[Dict]) -> List[Dict]:
                 'requirement_id': req.get('id'),
                 'finding_type': 'deterministic',
                 'artifact_type': 'srs',
-                'source_ref': req.get('source_ref')
+                'source_ref': req.get('source_ref'),
+                'source_spans': req.get('source_spans', []),
+                'element_id': req.get('internal_id')
             })
     return findings
 
@@ -103,7 +107,9 @@ def check_no_identifier(requirements: List[Dict]) -> List[Dict]:
                 'requirement_id': None,
                 'finding_type': 'deterministic',
                 'artifact_type': 'srs',
-                'source_ref': req.get('source_ref')
+                'source_ref': req.get('source_ref'),
+                'source_spans': req.get('source_spans', []),
+                'element_id': req.get('internal_id')
             })
     return findings
 

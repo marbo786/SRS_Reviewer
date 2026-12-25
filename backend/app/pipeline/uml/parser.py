@@ -143,6 +143,8 @@ def parse_plantuml(text, diagram_type=None, diagram_id="diagram"):
             if alias and alias[0] in '"(':  # `usecase UC1 as "Run review"` puts the label last.
                 name, alias = alias, label(name)
             token, name = " ".join(token.lower().split()), label(name)
+            if alias and alias[0] in '"(':
+                alias = label(alias)
             if kind == "class" and token in {"class", "interface", "enum", "abstract", "abstract class"}:
                 qualified = ".".join([*filter(None, namespaces), name])
                 current_class = add("classes", qualified, alias or qualified, number)

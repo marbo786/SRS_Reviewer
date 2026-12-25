@@ -244,21 +244,21 @@ export default function ReportPage() {
       )}
 
       <section aria-label="Analysis history" className="flex flex-wrap gap-3 items-end print:hidden">
-        <label className="flex-1 min-w-0 text-sm space-y-1"><span className="text-muted-foreground">Analysis history</span><select className="block w-full rounded border border-border bg-secondary p-2" value={selectedRun || ''} onChange={event => { updateParams({ run: event.target.value, compare: '', finding: '' }) }}>
+        <label className="w-full sm:w-auto sm:flex-1 sm:min-w-[14rem] text-sm space-y-1"><span className="text-muted-foreground">Analysis history</span><select className="block w-full rounded border border-border bg-secondary p-2" value={selectedRun || ''} onChange={event => { updateParams({ run: event.target.value, compare: '', finding: '' }) }}>
           <option value="">Published report</option>{report.data?.runs.map((run: RunSummary) => <option key={run.id} value={run.id}>{formatDate(run.created_at)} — {run.status} ({run.id.slice(0, 8)})</option>)}
         </select></label>
         <Button variant="outline" disabled={report.data?.live.status === 'analyzing'} onClick={async () => { try { const draft = await historyApi.draft(projectId, report.data?.run?.revision_id); navigate(`/projects/${projectId}/revisions/${draft.data.id}`) } catch (error) { setActionError(apiError(error)) } }}>Edit a new draft</Button>
       </section>
-      {report.data?.live.latest_run_id && report.data.live.latest_run_id !== report.data.run?.id && <p role="status" className="p-3 border border-amber-300 rounded">Showing a preserved report. A newer analysis attempt is available in the history menu. <button className="underline" onClick={() => setParams({ run: report.data!.live.latest_run_id! })}>View latest attempt</button></p>}
+      {report.data?.live.latest_run_id && report.data.live.latest_run_id !== report.data.run?.id && <p role="status" className="p-3 border border-warning rounded">Showing a preserved report. A newer analysis attempt is available in the history menu. <button className="underline" onClick={() => setParams({ run: report.data!.live.latest_run_id! })}>View latest attempt</button></p>}
       {report.data?.run && ['queued', 'running'].includes(report.data.run.status) && <div role="status" className="p-4 border rounded space-y-2">
         <p>{report.data.run.status === 'queued' ? 'Queued for analysis' : `Analysis stage: ${report.data.run.stage.replace(/_/g, ' ')}`} · Attempt {report.data.run.attempt_count}</p><p>{Object.entries(report.data.run.counts || {}).map(([key, value]) => `${key.replace(/_/g, ' ')}: ${value}`).join(' · ')}</p>
         {report.data.run.cancel_requested ? <p>Cancellation requested. An external AI request already in progress may finish; its result will not be published.</p> : <Button variant="outline" onClick={async () => { try { await historyApi.cancel(report.data!.run!.id); await queryClient.invalidateQueries({ queryKey: ['project-report', projectId] }) } catch (error) { setActionError(apiError(error)) } }}>Cancel analysis</Button>}
       </div>}
       {report.data?.run?.status === 'cancelled' && <p role="status" className="p-4 border rounded">This analysis was cancelled. Earlier reports remain available in history.</p>}
-      {actionError && <p role="alert" className="p-3 border border-red-400 text-red-300">{actionError}</p>}
+      {actionError && <p role="alert" className="p-3 border border-danger text-danger rounded">{actionError}</p>}
       {report.isError && <p role="alert">Unable to refresh. Showing the last loaded report. <button onClick={() => report.refetch()}>Retry</button></p>}
       {comparison.isError && activeTab === 'compare' && <p role="alert">{apiError(comparison.error, 'Comparison is unavailable.')} <button onClick={() => comparison.refetch()}>Retry</button></p>}
-      {project?.status === 'analyzing' && <p role="status" aria-live="polite" className="p-4 border border-blue-400 rounded">Analysis is running. This report updates automatically. Any results below are from the previous completed analysis.</p>}
+      {project?.status === 'analyzing' && <p role="status" aria-live="polite" className="p-4 border border-primary rounded">Analysis is running. This report updates automatically. Any results below are from the previous completed analysis.</p>}
       {report.data?.live.status === 'pending' && <p role="status" className="p-4 border rounded">A draft is ready to edit. <Link className="underline" to={`/projects/${projectId}/revisions/${report.data.live.current_revision_id}`}>Continue draft</Link></p>}
       {project?.analysis_mode === 'ai' && report.data?.aiUsage && <section aria-label="AI usage" className="p-4 border border-border rounded text-sm space-y-1">
         <p>AI usage: {report.data.aiUsage.provider_calls} provider calls, {report.data.aiUsage.cache_hits} cached responses, {report.data.aiUsage.reported_tokens} provider-reported tokens.</p>
@@ -266,10 +266,14 @@ export default function ReportPage() {
       </section>}
       {report.data?.aiUsage && project?.analysis_mode === 'ai' && <p className="text-sm">Configured-price estimate: ${((report.data.aiUsage.estimated_cost_microusd || 0) / 1000000).toFixed(6)}; unknown-usage reservation: ${((report.data.aiUsage.reserved_unknown_cost_microusd || 0) / 1000000).toFixed(6)}. {report.data.aiUsage.unpriced_calls || 0} calls have no price. These are not provider invoices.</p>}
       {project?.analysis_mode === 'ai' && project.quality_score?.details?.ai_coverage && <section aria-label="AI review coverage" className="border border-border rounded p-4 text-sm space-y-2">
-        {Object.entries(project.quality_score.details.ai_coverage).map(([name, coverage]) => <p key={name}>{name}: {coverage.reviewed} / {coverage.total} reviewed ({coverage.complete ? 'complete' : 'partial'}). {coverage.note}</p>)}
+        {Object.entries(project.quality_score.details.ai_coverage).map(([name, coverage]) => {
+          const target = coverage.total ?? coverage.shortlisted ?? 0
+          const extra = coverage.total_possible !== undefined ? ` (from ${coverage.total_possible} possible)` : ''
+          return <p key={name}>{name}: {coverage.reviewed} / {target} reviewed{extra} ({coverage.complete ? 'complete' : 'partial'}). {coverage.note}</p>
+        })}
       </section>}
-      {project?.status === 'partial' && <p role="status" className="p-4 border border-amber-400 rounded">Some inputs or requested checks could not be fully evaluated. Review the warnings below; no final grade is assigned.</p>}
-      {project?.analysis_error && <p role="alert" className="p-4 border border-red-400 rounded">{project.analysis_error}</p>}
+      {project?.status === 'partial' && <p role="status" className="p-4 border border-warning rounded">Some inputs or requested checks could not be fully evaluated. Review the warnings below; no final grade is assigned.</p>}
+      {project?.analysis_error && <p role="alert" className="p-4 border border-danger text-danger rounded">{project.analysis_error}</p>}
       {project && <ScoreSummary project={project} />}
       {!!report.data?.snapshot?.review_carry?.stale_decisions && <p role="status" className="border rounded p-4">{report.data.snapshot.review_carry.stale_decisions} earlier review decisions were not carried forward because inputs or analysis versions changed. Review the current evidence again.</p>}
       {warnings.length > 0 && <section aria-label="Analysis warnings" className="border rounded p-4"><h2 className="font-semibold">Analysis warnings</h2><ul>{warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul></section>}
@@ -424,7 +428,7 @@ export default function ReportPage() {
       {activeTab === 'compare' && (
         <div className="space-y-4">
           <label className="block text-sm space-y-2"><span>Compare the selected report with</span><select className="block rounded border border-border bg-secondary p-2 w-full" value={previousRun} onChange={event => setPreviousRun(event.target.value)}><option value="">Choose an earlier report</option>{report.data?.runs.filter(run => run.has_report && run.id !== report.data?.run?.id).map(run => <option key={run.id} value={run.id}>{formatDate(run.created_at)} — {run.status} ({run.id.slice(0, 8)})</option>)}</select></label>
-          {compareData?.comparability_note && <p className="p-3 border border-amber-300 rounded">{compareData.comparability_note}</p>}
+          {compareData?.comparability_note && <p className="p-3 border border-warning rounded">{compareData.comparability_note}</p>}
           {compareData?.requirements && <p className="text-sm">Requirements: {compareData.requirements.added.length} added, {compareData.requirements.changed.length} changed, {compareData.requirements.deleted.length} removed.</p>}
           {compareData?.requirements && <><RevisionDiff requirements={compareData.requirements as any} /><ImpactPaths links={traceLinks} changedIds={(compareData.requirements.changed as { after: SourceRequirement }[]).map(item => item.after.internal_id)} /></>}
           {comparison.isFetching ? <p role="status">Loading comparison…</p> : comparison.isError ? null : !compareData ? (

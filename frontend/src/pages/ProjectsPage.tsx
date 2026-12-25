@@ -3,7 +3,7 @@ import { historyApi } from '@/lib/api'
 import { useProjects } from '@/lib/queries'
 import { apiError } from '@/lib/api'
 import { useState, useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { SearchInput } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/page-header'
@@ -24,6 +24,7 @@ interface Project {
 type StatusFilter = 'all' | 'done' | 'analyzing' | 'error' | 'partial' | 'pending'
 
 export default function ProjectsPage() {
+  const navigate = useNavigate()
   const [archived, setArchived] = useState(false)
   const activeQuery = useProjects()
   const archivedQuery = useQuery({ queryKey: ['archived-projects'], queryFn: async () => (await historyApi.archived()).data.items, enabled: archived })
@@ -133,7 +134,7 @@ export default function ProjectsPage() {
             description="Create your first specification project to initiate requirements inspection."
             action={{
               label: "New project",
-              onClick: () => window.location.href = '/projects/new',
+              onClick: () => navigate('/projects/new'),
             }}
             className="m-6"
           />

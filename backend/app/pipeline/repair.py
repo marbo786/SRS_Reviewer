@@ -83,7 +83,10 @@ and explanation. This is advisory evidence, not proof of equivalence."""
     prompt = json.dumps({"original":original_safe,"proposal":proposal_safe,
                          "context":redactor.redact(json.dumps(context))})
     result = validate(await call_llm(system, prompt, db, project_id, retry=1, validator=validate))
-    return result.model_dump()
+    payload = result.model_dump()
+    for field in ("original_quote", "proposal_quote", "explanation"):
+        payload[field] = redactor.unredact(payload[field])
+    return payload
 
 
 async def agentic_repair_loop(findings, db=None, project_id=None, *, requirements=None, coverage=None):

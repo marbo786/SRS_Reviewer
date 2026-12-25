@@ -17,7 +17,7 @@ export interface Project {
     overall_score: number | null
     computed_at: string
     details?: {
-      ai_coverage?: Record<string, { total: number; reviewed: number; complete: boolean; note?: string }>
+      ai_coverage?: Record<string, { total?: number; shortlisted?: number; total_possible?: number; skipped?: number; reviewed: number; complete: boolean; note?: string }>
       rubric_version: string
       profile: string
       note: string

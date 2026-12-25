@@ -8,7 +8,7 @@ export function ProjectWorkspace({ id, name, archived, saved }: { id: number; na
   const [title, setTitle] = useState(name)
   const cache = useQueryClient()
   const revisions = useQuery({ queryKey: ['revisions', id], queryFn: async () => (await historyApi.revisions(id)).data })
-  const action = useMutation({ mutationFn: (work: () => Promise<unknown>) => work(), onSuccess: async () => { await saved(); await cache.invalidateQueries({ queryKey: ['projects'] }); await cache.invalidateQueries({ queryKey: ['archived-projects'] }) } })
+  const action = useMutation({ mutationFn: (work: () => Promise<unknown>) => work(), onSuccess: async () => { await saved(); await cache.invalidateQueries({ queryKey: ['projects'] }); await cache.invalidateQueries({ queryKey: ['archived-projects'] }); await cache.invalidateQueries({ queryKey: ['dashboard'] }) } })
   return <details className="border rounded p-4 print:hidden"><summary className="cursor-pointer font-semibold">Project details and revision timeline</summary>
     <div className="space-y-4 mt-4">
       <form onSubmit={e => { e.preventDefault(); action.mutate(() => historyApi.rename(id, { name: title, expected_name: name })) }} className="flex flex-wrap items-end gap-3">

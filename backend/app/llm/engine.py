@@ -2,9 +2,10 @@
 import asyncio
 import hashlib
 import json
+import random
 from datetime import timedelta
 from sqlalchemy.orm import Session
-from .groq_provider import GroqProvider
+from .groq_provider import GroqProvider, RateLimitError
 from .mock_provider import MockLLMProvider
 from ..core.config import get_settings, get_yaml_config, run_guard, ai_run
 from ..core.time import utcnow
@@ -31,6 +32,8 @@ def get_provider():
         except ValueError:
             raise AIError('local_provider_requires_loopback_url') from None
     if settings.LLM_PROVIDER == "groq":
+        if not settings.GROQ_API_KEY.strip():
+            raise AIError("ai_provider_unavailable")
         return GroqProvider()
     if settings.LLM_PROVIDER == "mock" and settings.APP_ENV != "production":
         return MockLLMProvider()
@@ -107,7 +110,8 @@ async def call_llm(system_prompt: str, user_prompt: str, db: Session = None,
                     return redactor.unredact(cached.response_text)
                 db.delete(cached)
                 db.commit()
-    for _ in range(max(1, min(retry, 3))):
+    attempts = max(1, min(retry, 3))
+    for attempt in range(attempts):
         _guard()  # cancellation/lease errors escape without being retried
         log = None
         if db is not None:
@@ -151,6 +155,17 @@ async def call_llm(system_prompt: str, user_prompt: str, db: Session = None,
         try:
             response = await asyncio.wait_for(provider.complete(system_prompt, user_prompt),
                                               timeout=settings.LLM_TIMEOUT_SECONDS)
+        except RateLimitError as error:
+            if log is not None:
+                log.status = "provider_failed"
+                db.commit()
+            if attempt + 1 < attempts:
+                delay = error.retry_after if error.retry_after is not None else min(8.0, 1.0 * (2 ** attempt))
+                delay = min(max(delay, 0.1), 10.0) + random.uniform(0, 0.25)
+                _guard()
+                await asyncio.sleep(delay)
+                _guard()
+            continue
         except Exception:
             if log is not None:
                 log.status = "provider_failed"
