@@ -1,11 +1,45 @@
 import type { SourceRequirement } from './SourcePanel'
 
-export function TextDiff({ before, after }: { before: string; after: string }) {
-  const left = before.split(/(\s+)/), right = after.split(/(\s+)/)
+function diffTokens(before: string[], after: string[]) {
   let start = 0, end = 0
-  while (start < Math.min(left.length, right.length) && left[start] === right[start]) start++
-  while (end < Math.min(left.length, right.length) - start && left[left.length - 1 - end] === right[right.length - 1 - end]) end++
-  return <p className="whitespace-pre-wrap">{left.slice(0, start).join('')}<del className="text-danger">{left.slice(start, left.length - end).join('')}</del>{' '}<ins className="text-success">{right.slice(start, right.length - end).join('')}</ins>{end ? right.slice(right.length - end).join('') : ''}</p>
+  while (start < Math.min(before.length, after.length) && before[start] === after[start]) start++
+  while (end < Math.min(before.length, after.length) - start && before[before.length - 1 - end] === after[after.length - 1 - end]) end++
+  const prefix = before.slice(0, start)
+  const suffix = end ? before.slice(before.length - end) : []
+  const a = before.slice(start, before.length - end)
+  const b = after.slice(start, after.length - end)
+  const parts: { kind: 'same' | 'del' | 'ins'; text: string }[] = []
+  if (prefix.length) parts.push({ kind: 'same', text: prefix.join('') })
+  if (a.length * b.length <= 20000 && a.length > 0 && b.length > 0) {
+    const dp: number[][] = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0))
+    for (let i = a.length - 1; i >= 0; i--) {
+      for (let j = b.length - 1; j >= 0; j--) {
+        dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1])
+      }
+    }
+    let i = 0, j = 0
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { parts.push({ kind: 'same', text: a[i] }); i++; j++ }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) { parts.push({ kind: 'del', text: a[i] }); i++ }
+      else { parts.push({ kind: 'ins', text: b[j] }); j++ }
+    }
+    while (i < a.length) parts.push({ kind: 'del', text: a[i++] })
+    while (j < b.length) parts.push({ kind: 'ins', text: b[j++] })
+  } else {
+    if (a.length) parts.push({ kind: 'del', text: a.join('') })
+    if (b.length) parts.push({ kind: 'ins', text: b.join('') })
+  }
+  if (suffix.length) parts.push({ kind: 'same', text: suffix.join('') })
+  return parts
+}
+
+export function TextDiff({ before, after }: { before: string; after: string }) {
+  const parts = diffTokens(before.split(/(\s+)/), after.split(/(\s+)/))
+  return <p className="whitespace-pre-wrap">{parts.map((part, index) =>
+    part.kind === 'del' ? <del key={index} className="text-danger">{part.text}</del>
+      : part.kind === 'ins' ? <ins key={index} className="text-success">{part.text}</ins>
+      : <span key={index}>{part.text}</span>
+  )}</p>
 }
 export function RevisionDiff({ requirements }: { requirements: { added: SourceRequirement[]; deleted: SourceRequirement[]; changed: { before: SourceRequirement; after: SourceRequirement }[] } }) {
   return <section aria-label="Requirement changes" className="space-y-4">

@@ -45,11 +45,19 @@ def validate_document(content, filename):
                     raise ValueError("Document expands beyond the supported size")
                 if not {"[Content_Types].xml", "word/document.xml"}.issubset(names):
                     raise ValueError("Missing DOCX structure")
+                total_read = 0
                 for entry in entries:
                     if entry.flag_bits & 1 or entry.filename.lower().endswith(".bin"):
                         raise ValueError("Encrypted or embedded executable content is unsupported")
                     if entry.filename.endswith((".xml", ".rels")):
-                        xml = archive.read(entry)
+                        chunks = []
+                        with archive.open(entry) as stream:
+                            while piece := stream.read(64 * 1024):
+                                total_read += len(piece)
+                                if total_read > settings.MAX_EXPANDED_SIZE:
+                                    raise ValueError("Document expands beyond the supported size")
+                                chunks.append(piece)
+                        xml = b"".join(chunks)
                         if b"<!DOCTYPE" in xml.upper() or b"<!ENTITY" in xml.upper():
                             raise ValueError("XML entity declarations are unsupported")
             doc = Document(BytesIO(content))

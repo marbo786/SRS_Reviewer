@@ -157,7 +157,6 @@ export function FindingItem({ finding, review, source, selected }: { finding: Fi
           {finding.related_requirement && <p>Related requirement ({finding.related_requirement.source_ref || finding.related_requirement.id}): {finding.related_requirement.text}</p>}
           {finding.rewrite_error && <p role="status">Rewrite checks did not finish ({finding.rewrite_error}). Review is required.</p>}
           {source}
-          {review}
           {/* AI Revision Suggestion */}
           {finding.rewrite_suggestion && (
             <div>
@@ -196,6 +195,7 @@ export function FindingItem({ finding, review, source, selected }: { finding: Fi
               </ul>}
             </div>
           )}
+          {review}
         </div>
       )}
     </div>

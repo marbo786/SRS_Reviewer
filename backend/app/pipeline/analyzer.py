@@ -132,7 +132,10 @@ async def run_analysis_pipeline(project_id, _db=None, *, run_id=None):
         candidates = build_trace_links(requirements, usecase, sequence, classes) if models else []
         findings.extend(check_traceability(requirements, usecase, sequence, classes, candidates))
         obligations = trace_obligations(requirements, usecase, sequence, classes, candidates)
-        uml_count = sum(len(model.get(key, [])) for model in models.values() for key in ('actors', 'use_cases', 'classes', 'messages'))
+        uml_count = sum(
+            len([m for m in model.get('messages', []) if not m.get('is_reply')]) if key == 'messages' else len(model.get(key, []))
+            for model in models.values() for key in ('actors', 'use_cases', 'classes', 'messages')
+        )
         scores = compute_scores(findings, candidates, len(requirements), uml_count,
             profile=run.input_snapshot['profile'], complete=not warnings, obligations=obligations)
         scores['details'].update(analysis_mode=run.input_snapshot['mode'], warnings=warnings, ai_coverage=coverage)

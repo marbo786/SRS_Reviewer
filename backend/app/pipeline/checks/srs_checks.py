@@ -6,7 +6,7 @@ import re
 from collections import Counter
 from typing import List, Dict
 from ...core.config import get_yaml_config
-from ..srs.parser import classification
+from ..srs.parser import classification, normalize_req_id
 
 
 def check_ambiguous_words(requirements: List[Dict]) -> List[Dict]:
@@ -119,11 +119,11 @@ def check_duplicate_identifiers(requirements: List[Dict]) -> List[Dict]:
     config = get_yaml_config()
     severity = config.get('rules', {}).get('duplicate_identifier', {}).get('severity', 'critical')
     findings = []
-    counts = Counter(req['id'].casefold() for req in requirements if req.get('id'))
+    counts = Counter(normalize_req_id(req['id']) for req in requirements if req.get('id'))
     for req in requirements:
         req_id = req.get('id')
         if req_id:
-            if counts[req_id.casefold()] > 1:
+            if counts[normalize_req_id(req_id)] > 1:
                 findings.append({
                     'rule_id': 'FR-410',
                     'severity': severity,
@@ -144,7 +144,10 @@ def check_nfr_no_metric(requirements: List[Dict]) -> List[Dict]:
     config = get_yaml_config()
     severity = config.get('rules', {}).get('nfr_no_metric', {}).get('severity', 'major')
     unit_pattern = re.compile(
-        r'\d+(?:\.\d+)?\s*(?:milliseconds?|ms\b|seconds?|s\b|minutes?|hours?|days?|%|MB\b|GB\b|KB\b|TB\b|requests?|users?|concurrent|per\b|times?)', re.IGNORECASE
+        r'\d+(?:\.\d+)?\s*(?:milliseconds?|ms\b|seconds?|sec\b|s\b|minutes?|min\b|hours?|hr\b|days?|%|'
+        r'KB\b|MB\b|GB\b|TB\b|bps\b|kbps\b|Mbps\b|Gbps\b|rps\b|qps\b|rpm\b|tps\b|fps\b|Hz\b|'
+        r'requests?|users?|concurrent|per\s+(?:sec|second|min|minute|hour|day|s\b)|times?)',
+        re.IGNORECASE
     )
     findings = []
     for req in requirements:

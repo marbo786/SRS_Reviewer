@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { historyApi, apiError, Revision } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,6 +30,7 @@ function formatFileSize(bytes: number): string {
 
 export default function NewProjectPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const srsInputRef = useRef<HTMLInputElement>(null)
   const umlInputRef = useRef<HTMLInputElement>(null)
 
@@ -132,6 +134,10 @@ export default function NewProjectPage() {
         uploaded.current.add(input.file)
         revision = response.data.revision
       }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['projects'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+      ])
       navigate(`/projects/${project.id}/revisions/${revision.id}`)
     } catch (err: any) {
       setError(apiError(err, 'The draft could not be saved. Retry to continue the same project.') + (savedProject.current ? ' Your saved draft is also available in Projects.' : ''))
@@ -454,7 +460,14 @@ export default function NewProjectPage() {
               <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
               Back
             </Button>
-            <Button onClick={() => setCurrentStep(4)}>
+            <Button onClick={() => {
+              if (umlFile) {
+                setError(`Click "Add Model" to attach ${umlFile.name} before continuing, or clear the file input.`)
+                return
+              }
+              setError('')
+              setCurrentStep(4)
+            }}>
               Review files and scope
               <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
             </Button>

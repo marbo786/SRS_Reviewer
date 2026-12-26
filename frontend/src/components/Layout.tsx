@@ -24,9 +24,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const navigation = <div className="flex flex-col h-full p-5 gap-6 bg-secondary">
     <Link to="/" className="flex items-center gap-2 font-semibold text-lg"><FileCheck2 aria-hidden="true" /> SRS Reviewer</Link>
     <nav aria-label="Main navigation" className="grid gap-2">
-      {[['/', 'Dashboard'], ['/projects', 'Projects'], ['/projects/new', 'New project'], ['/account', 'Account']].map(([to, label]) => <Link key={to} to={to}
-        aria-current={location.pathname === to ? 'page' : undefined}
-        className="rounded px-3 py-3 hover:bg-accent aria-[current=page]:bg-accent aria-[current=page]:font-semibold">{label}</Link>)}
+      {[['/', 'Dashboard'], ['/projects', 'Projects'], ['/projects/new', 'New project'], ['/account', 'Account']].map(([to, label]) => {
+        const active = to === '/projects'
+          ? location.pathname === '/projects' || (location.pathname.startsWith('/projects/') && location.pathname !== '/projects/new')
+          : location.pathname === to
+        return <Link key={to} to={to}
+          aria-current={active ? 'page' : undefined}
+          className="rounded px-3 py-3 hover:bg-accent aria-[current=page]:bg-accent aria-[current=page]:font-semibold">{label}</Link>
+      })}
     </nav>
     <div className="mt-auto space-y-4">
       <label className="block text-sm">Appearance<select className="block w-full border rounded p-2 mt-1 bg-background" value={theme} onChange={e => setTheme(e.target.value)}><option value="dark">Dark</option><option value="light">Light</option></select></label>

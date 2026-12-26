@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,6 +14,16 @@ from .routers import auth, projects, findings, traceability, dashboard, history 
 from .models import user, project, artifact, finding, traceability as trace_model, llm_log, score, session, history  # noqa: F401  (register models)
 
 settings = get_settings()
+_alembic_heads: set[str] | None = None
+
+
+def _expected_heads() -> set[str]:
+    global _alembic_heads
+    if _alembic_heads is None:
+        config = Config()
+        config.set_main_option("script_location", str(Path(__file__).resolve().parents[1] / "alembic"))
+        _alembic_heads = set(ScriptDirectory.from_config(config).get_heads())
+    return _alembic_heads
 
 
 @asynccontextmanager
@@ -50,10 +61,9 @@ def readiness():
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
-            config = Config()
-            config.set_main_option("script_location", str(Path(__file__).resolve().parents[1] / "alembic"))
-            if set(MigrationContext.configure(connection).get_current_heads()) != set(ScriptDirectory.from_config(config).get_heads()):
+            if set(MigrationContext.configure(connection).get_current_heads()) != _expected_heads():
                 raise RuntimeError("Migrations pending")
-    except Exception:
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Readiness check failed (%s)", type(exc).__name__)
         raise HTTPException(503, "Database is unavailable or migrations are pending")
     return {"status": "ready"}

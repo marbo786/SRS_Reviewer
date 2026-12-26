@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import LoginPage from '@/pages/LoginPage'
 import RegisterPage from '@/pages/RegisterPage'
 import Layout from '@/components/Layout'
@@ -31,34 +31,15 @@ export default function App() {
       <Route path="/forgot-password" element={<RecoveryPage mode="request" />} />
       <Route path="/reset-password" element={<RecoveryPage mode="reset" />} />
       <Route path="/verify-email" element={<RecoveryPage mode="verify" />} />
-      <Route path="/account" element={<ProtectedRoute><Layout><AccountPage /></Layout></ProtectedRoute>} />
-      
-      <Route path="/" element={
-        <ProtectedRoute>
-          <Layout><DashboardPage /></Layout>
-        </ProtectedRoute>
-      } />
-
-      <Route path="/dashboard" element={<Navigate to="/" replace />} />
-      
-      <Route path="/projects" element={
-        <ProtectedRoute>
-          <Layout><ProjectsPage /></Layout>
-        </ProtectedRoute>
-      } />
-
-      <Route path="/projects/new" element={
-        <ProtectedRoute>
-          <Layout><NewProjectPage /></Layout>
-        </ProtectedRoute>
-      } />
-      
-      <Route path="/projects/:id" element={
-        <ProtectedRoute>
-          <Layout><ReportPage /></Layout>
-        </ProtectedRoute>
-      } />
-      <Route path="/projects/:id/revisions/:revisionId" element={<ProtectedRoute><Layout><DraftPage /></Layout></ProtectedRoute>} />
+      <Route element={<ProtectedRoute><Layout><Outlet /></Layout></ProtectedRoute>}>
+        <Route path="/account" element={<AccountPage />} />
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/dashboard" element={<Navigate to="/" replace />} />
+        <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/projects/new" element={<NewProjectPage />} />
+        <Route path="/projects/:id" element={<ReportPage />} />
+        <Route path="/projects/:id/revisions/:revisionId" element={<DraftPage />} />
+      </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

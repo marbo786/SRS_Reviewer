@@ -4,7 +4,7 @@ from datetime import timedelta
 import hashlib
 from pathlib import Path
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Header, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.orm import Session
 from ..core.config import get_settings
 from ..core.database import get_db
@@ -453,7 +453,7 @@ def manual_trace(run_id: str, data: ManualTrace, db: Session = Depends(get_db), 
         raise HTTPException(422, 'Describe the source evidence for this link')
     fields = data.model_dump(exclude={'reason'})
     if existing := db.query(RunTraceLink).filter_by(run_id=run.id, **fields).first():
-        return {**existing.data, 'id': existing.id}
+        return JSONResponse({**existing.data, 'id': existing.id}, status_code=200)
     payload = {**fields, 'source_label': nodes[(data.source_type, data.source_id)], 'target_label': nodes[(data.target_type, data.target_id)],
         'origin': 'manual', 'status': 'confirmed', 'evidence': {'note': data.reason.strip()}}
     row = RunTraceLink(run_id=run.id, **fields, fingerprint=service.trace_fingerprint(payload), data=payload)

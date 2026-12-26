@@ -195,7 +195,10 @@ def parse_plantuml(text, diagram_type=None, diagram_id="diagram"):
         if value in symbols:
             return symbols[value]
         candidates = [item for item in symbols.values() if item["name"] == value]
-        return candidates[0] if len(candidates) == 1 else None
+        if len(candidates) == 1:
+            return candidates[0]
+        short = [item for item in symbols.values() if item["name"].rsplit(".", 1)[-1] == value]
+        return short[0] if len(short) == 1 else None
 
     for relation in pending:
         source, target = resolve(relation["source"]), resolve(relation["target"])

@@ -27,12 +27,15 @@ class LocalProvider(BaseLLMProvider):
     def default_model(self):
         return self.settings.LLM_MODEL
 
-    async def complete(self, system_prompt, user_prompt, model=None):
+    async def complete(self, system_prompt, user_prompt, model=None, *, json_mode=None):
         started = time.monotonic()
         chosen = model or self.default_model
         payload = {'model': chosen, 'messages': [
             {'role': 'system', 'content': system_prompt},
             {'role': 'user', 'content': user_prompt}], 'temperature': 0.1, 'max_tokens': 2048}
+        use_json = ('json' in system_prompt.lower()) if json_mode is None else json_mode
+        if use_json:
+            payload['response_format'] = {'type': 'json_object'}
         # Never inherit an outbound proxy or follow redirects to another host.
         async with httpx.AsyncClient(timeout=self.settings.LLM_TIMEOUT_SECONDS, trust_env=False, follow_redirects=False) as client:
             async with client.stream('POST', self.url, json=payload) as response:

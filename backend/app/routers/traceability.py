@@ -62,7 +62,10 @@ def export_traceability_matrix(project_id: int, db: Session = Depends(get_db), c
     return Response(
         content=output.getvalue(),
         media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename=traceability_matrix_{project_id}.csv"}
+        headers={
+            "Content-Disposition": f"attachment; filename=traceability_matrix_{project_id}.csv",
+            "Cache-Control": "private, no-store",
+        }
     )
 
 

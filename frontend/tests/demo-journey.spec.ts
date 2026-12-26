@@ -46,6 +46,7 @@ test('demo sign-in, sample upload, mock analysis, draft comparison and trace CSV
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Analyze this revision' }).click()
   await expect(page.getByRole('region', { name: 'Quality score' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'AI review coverage' })).not.toContainText('undefined')
   const firstRun = new URL(page.url()).searchParams.get('run')!
   const firstReport = await (await page.request.get(`/api/v1/runs/${firstRun}`)).json()
   expect(firstReport.status).toBe('completed')
@@ -57,6 +58,7 @@ test('demo sign-in, sample upload, mock analysis, draft comparison and trace CSV
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Analyze this revision' }).click()
   await expect(page.getByRole('region', { name: 'Quality score' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'AI review coverage' })).not.toContainText('undefined')
   const secondRun = new URL(page.url()).searchParams.get('run')!
   expect(secondRun).not.toBe(firstRun)
   const secondReport = await (await page.request.get(`/api/v1/runs/${secondRun}`)).json()

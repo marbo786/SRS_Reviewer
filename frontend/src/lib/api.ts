@@ -20,7 +20,7 @@ api.interceptors.response.use(response => response, async error => {
   if (error.response?.data instanceof Blob && error.response.data.type.includes('json')) {
     try { error.response.data = JSON.parse(await error.response.data.text()) } catch { /* Keep the safe fallback message. */ }
   }
-  if (error.response?.status === 401 && !['/auth/login', '/auth/register'].includes(error.config?.url)) {
+  if (error.response?.status === 401 && !['/auth/login', '/auth/register', '/auth/me'].includes(error.config?.url)) {
     window.dispatchEvent(new Event('session-expired'))
   }
   return Promise.reject(error)
@@ -83,7 +83,7 @@ export type { RevisionOut as Revision, RunOut as RunSummary } from './generated-
 import type { RevisionOut as Revision, RunOut as RunSummary } from './generated-api'
 export const historyApi = {
   rename: (pid: number, data: ProjectRename) => api.patch(`/v1/projects/${pid}`, data),
-  lifecycle: (pid: number, action: 'archive' | 'restore') => api.post(`/v1/projects/${pid}/lifecycle`, { action }),
+  lifecycle: (pid: number, action: 'archive' | 'restore' | 'delete', confirmation?: string) => api.post(`/v1/projects/${pid}/lifecycle`, confirmation !== undefined ? { action, confirmation } : { action }),
   archived: () => api.get('/v1/projects?archived=true&limit=100'),
   revisions: (pid: number) => api.get<{ items: Revision[]; total: number }>(`/v1/projects/${pid}/revisions?limit=100`),
   endpoints: (runId: string) => api.get<{ type: string; id: string; label: string }[]>(`/v1/runs/${runId}/trace-endpoints`),

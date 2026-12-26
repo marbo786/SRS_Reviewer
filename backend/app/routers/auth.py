@@ -23,7 +23,8 @@ def limit_auth(request, db, action, email=""):
     address = request.client.host if request.client else "unknown"
     enforce_limit(db, f"auth:{action}:{address}", 30, 900)
     if email:
-        enforce_limit(db, f"auth:{action}:{email.lower()}", 10, 900)
+        # Pair with client address so failed attempts from one IP cannot lock out a victim elsewhere.
+        enforce_limit(db, f"auth:{action}:{address}:{email.lower()}", 10, 900)
 
 @router.post("/register", response_model=Token)
 def register(user_in: UserCreate, request: Request, response: Response, db: Session = Depends(get_db)):

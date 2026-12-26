@@ -26,8 +26,10 @@ def main():
         try:
             with SessionLocal() as db:
                 reconcile(db)
+                from ..core.time import utcnow
                 row = db.query(AnalysisRun.id).join(OutboxEvent, OutboxEvent.run_id == AnalysisRun.id).filter(
-                    AnalysisRun.status == 'queued', AnalysisRun.cancel_requested.is_(False)).order_by(AnalysisRun.created_at).first()
+                    AnalysisRun.status == 'queued', AnalysisRun.cancel_requested.is_(False),
+                    OutboxEvent.available_at <= utcnow()).order_by(AnalysisRun.created_at, AnalysisRun.id).first()
             if row:
                 execute(row[0])
             else:

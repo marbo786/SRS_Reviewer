@@ -36,6 +36,15 @@ STATEMENT_LABELS = ["details", "requirement", "requirements", "functional requir
     "statement", "requirement description", "requirement statement"]
 
 
+def normalize_req_id(authored_id):
+    if not authored_id:
+        return None
+    parts = re.findall(r"[A-Za-z]+|\d+(?:\.\d+)*", authored_id)
+    if not parts:
+        return authored_id.casefold()
+    return "-".join(part.lstrip("0") or "0" if part[0].isdigit() else part.casefold() for part in parts)
+
+
 def _extract_req_id(text):
     match = REQ_ID.match(text.lstrip(" \t["))
     return match.group().upper() if match and not CITATION.match(text) else None
@@ -70,10 +79,12 @@ def classification(text, section):
     context = f"{section} {text}".lower()
     subtypes = {
         "performance": r"\b(performance|latency|throughput|response time|respond|concurrent|capacity)\b",
-        "availability": r"\b(availability|uptime|(?:be|is|are|remain|stay|highly) available|recovery time|reliability)\b",
+        "availability": r"\b(availability|uptime|(?:be|is|are|remain|stay|highly) available|recovery time)\b",
+        "reliability": r"\b(reliability|fault tolerance|mean time between failures|mtbf)\b",
         "security": r"\b(security|encrypt|encryption|authorization|authentication|access control)\b",
         "usability": r"\b(usability|accessible|accessibility)\b",
-        "maintainability": r"\b(maintainability|portability|compatibility)\b",
+        "portability": r"\b(portability|cross-platform|operating system compatibility)\b",
+        "maintainability": r"\b(maintainability|compatibility)\b",
     }
     subtype = next((name for name, pattern in subtypes.items() if re.search(pattern, context)), None)
     authored = _extract_req_id(text) or ""
