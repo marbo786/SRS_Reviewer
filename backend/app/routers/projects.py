@@ -1,6 +1,6 @@
 """Temporary adapters for the original browser routes; new work uses /v1."""
 import json
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, BackgroundTasks, Header
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Header
 from sqlalchemy.orm import Session
 from typing import List
 from ..core.database import get_db
@@ -61,7 +61,7 @@ async def upload_uml(project_id: int, uml_type: str = Form(...), file: UploadFil
     return {'message': f'{uml_type} UML uploaded', 'artifact_id': artifact.id}
 
 
-def queue_run(db, user, project_id, background_tasks, idempotency_key, *, repeat):
+def queue_run(db, user, project_id, idempotency_key, *, repeat):
     project = require_project_access(db, user, project_id)
     scope, body = f'legacy_run:{project_id}', {'repeat': repeat}
     if saved := service.replay(db, user.id, scope, idempotency_key, body):
@@ -80,13 +80,13 @@ def queue_run(db, user, project_id, background_tasks, idempotency_key, *, repeat
 
 
 @router.post('/{project_id}/analyze')
-def analyze_project(project_id: int, background_tasks: BackgroundTasks, idempotency_key: str | None = Header(None), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    return queue_run(db, current_user, project_id, background_tasks, idempotency_key, repeat=False)
+def analyze_project(project_id: int, idempotency_key: str | None = Header(None), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return queue_run(db, current_user, project_id, idempotency_key, repeat=False)
 
 
 @router.post('/{project_id}/reanalyze')
-def reanalyze_project(project_id: int, background_tasks: BackgroundTasks, idempotency_key: str | None = Header(None), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    return queue_run(db, current_user, project_id, background_tasks, idempotency_key, repeat=True)
+def reanalyze_project(project_id: int, idempotency_key: str | None = Header(None), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return queue_run(db, current_user, project_id, idempotency_key, repeat=True)
 
 
 @router.get('/{project_id}/extraction')

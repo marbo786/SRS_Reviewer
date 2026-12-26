@@ -3,7 +3,7 @@ from copy import deepcopy
 from datetime import timedelta
 import hashlib
 from pathlib import Path
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.orm import Session
 from ..core.config import get_settings
@@ -233,7 +233,7 @@ def correction(project_id: int, revision_id: int, element_key: str, data: Requir
 
 
 @router.post('/projects/{project_id}/revisions/{revision_id}/runs', status_code=202, response_model=RunOut)
-def analyze(project_id: int, revision_id: int, background_tasks: BackgroundTasks,
+def analyze(project_id: int, revision_id: int,
             if_match: str | None = Header(None), idempotency_key: str | None = Header(None),
             db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     project = require_project_access(db, user, project_id)
