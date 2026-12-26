@@ -295,6 +295,18 @@ def report(run_id: str, db: Session = Depends(get_db), user: User = Depends(get_
         'reviews': [decision_view(decision) for decision in decisions.values()]}
 
 
+@router.get('/runs/{run_id}/report.json')
+def export_report_json(run_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    import json
+    from fastapi.responses import Response
+    payload = report(run_id, db, user)
+    return Response(
+        content=json.dumps(payload, indent=2, ensure_ascii=False),
+        media_type='application/json',
+        headers={'Content-Disposition': f'attachment; filename="report-{run_id}.json"', 'Cache-Control': 'private, no-store'},
+    )
+
+
 @router.get('/runs/{run_id}/traceability.csv')
 def export_trace(run_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     import csv

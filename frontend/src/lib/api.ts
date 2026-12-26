@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import axios from 'axios'
-import type { ProjectCreate, ProjectRename, ManualTrace, DecisionCreate, RevisionUpdate, RequirementUpdate } from './generated-api'
+import type { ProjectCreate, ProjectRename, ManualTrace, DecisionCreate, RevisionUpdate, RequirementUpdate, UserLogin, UserCreate } from './generated-api'
 
 export const API_URL = import.meta.env.VITE_API_URL || '/api'
 
@@ -26,16 +26,16 @@ api.interceptors.response.use(response => response, async error => {
   return Promise.reject(error)
 })
 
-export function apiError(error: any, fallback = 'The request failed. Please try again.'): string {
-  const detail = error.response?.data?.detail
+export function apiError(error: unknown, fallback = 'The request failed. Please try again.'): string {
+  const detail = axios.isAxiosError(error) ? error.response?.data?.detail : undefined
   if (typeof detail === 'string') return detail
-  if (Array.isArray(detail)) return detail.map(item => item.msg).join('. ')
+  if (Array.isArray(detail)) return detail.map((item: { msg?: string }) => item.msg || '').filter(Boolean).join('. ')
   return fallback
 }
 
 export const authApi = {
-  login: (data: any) => api.post('/auth/login', data),
-  register: (data: any) => api.post('/auth/register', data),
+  login: (data: UserLogin) => api.post('/auth/login', data),
+  register: (data: UserCreate) => api.post('/auth/register', data),
   getMe: () => api.get('/auth/me'),
   logout: () => api.post('/auth/logout'),
   forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
@@ -111,6 +111,7 @@ export const historyApi = {
   decision: (runId: string, data: DecisionCreate) => api.post(`/v1/runs/${encodeURIComponent(runId)}/decisions`, data),
   suggestion: (runId: string, findingId: number, data: unknown, key: string, version?: number) => api.post(`/v1/runs/${encodeURIComponent(runId)}/suggestions/${findingId}/decisions`, data, { headers: { 'Idempotency-Key': key, ...(version ? { 'If-Match': String(version) } : {}) } }),
   exportTrace: (runId: string) => api.get(`/v1/runs/${encodeURIComponent(runId)}/traceability.csv`, { responseType: 'blob' }),
+  exportReport: (runId: string) => api.get(`/v1/runs/${encodeURIComponent(runId)}/report.json`, { responseType: 'blob' }),
   source: (pid: number, aid: number) => `${API_URL}/v1/projects/${pid}/artifacts/${aid}/source`,
 }
 

@@ -98,18 +98,16 @@ export function FindingItem({ finding, review, source, selected }: { finding: Fi
       )}
     >
       {/* Header bar */}
-      <div
+      <button
+        type="button"
         onClick={() => setExpanded(!expanded)}
-        className="p-3 flex items-start gap-2.5 cursor-pointer hover:bg-accent/40 select-none transition-none"
+        aria-expanded={expanded}
+        aria-label={expanded ? "Collapse finding" : "Expand finding"}
+        className="w-full text-left p-3 flex items-start gap-2.5 cursor-pointer hover:bg-accent/40 transition-none"
       >
-        <button
-          type="button"
-          className="mt-0.5 text-muted-foreground hover:text-foreground"
-          aria-expanded={expanded}
-          aria-label={expanded ? "Collapse finding" : "Expand finding"}
-        >
+        <span className="mt-0.5 text-muted-foreground" aria-hidden="true">
           {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-        </button>
+        </span>
 
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-1.5 mb-1">
@@ -139,7 +137,7 @@ export function FindingItem({ finding, review, source, selected }: { finding: Fi
             {finding.explanation}
           </p>
         </div>
-      </div>
+      </button>
 
       {/* Expanded Technical Inspection Details */}
       {expanded && (

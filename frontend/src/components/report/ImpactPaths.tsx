@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { formatEvidence } from '@/lib/utils'
 import type { TraceLink } from './types'
 
 export function ImpactPaths({ links, changedIds }: { links: TraceLink[]; changedIds: string[] }) {
@@ -26,7 +27,7 @@ export function ImpactPaths({ links, changedIds }: { links: TraceLink[]; changed
     {!paths.length ? <p>No current paths were found for these changes. This does not establish that architecture is unaffected.</p> : <ul className="space-y-3">{paths.map(({ root, path }, index) => <li key={`${root}:${index}`}>
       <p>{path[0].source_label || root} {path.map(link => `→ ${link.target_label || link.target_id}`).join(' ')}</p>
       <p className="text-sm text-muted-foreground">{path.every(link => link.status === 'confirmed') ? 'Confirmed path' : 'Contains suggested links'}</p>
-      <details><summary className="cursor-pointer">Path evidence</summary>{path.map(link => <p key={link.id} className="break-words">{link.source_label || link.source_id} → {link.target_label || link.target_id}: {JSON.stringify(link.evidence || { origin: link.origin })}</p>)}</details>
+      <details><summary className="cursor-pointer">Path evidence</summary>{path.map(link => <p key={link.id} className="break-words">{link.source_label || link.source_id} → {link.target_label || link.target_id}: {formatEvidence(link.evidence, link.origin)}</p>)}</details>
     </li>)}</ul>}
   </section>
 }

@@ -66,3 +66,19 @@ def prune_ai_cache(db, *, apply=False, now=None):
     else:
         db.rollback()
     return {"apply": apply, "expired_entries": count}
+
+
+def prune_auth_records(db, *, apply=False, now=None):
+    from sqlalchemy import or_
+    from ..models.session import AuthSession, AuthChallenge
+    cutoff = now or utcnow()
+    expired_sessions = db.query(AuthSession).filter(or_(AuthSession.expires_at <= cutoff, AuthSession.revoked.is_(True)))
+    expired_challenges = db.query(AuthChallenge).filter(or_(AuthChallenge.expires_at <= cutoff, AuthChallenge.used.is_(True)))
+    result = {"apply": apply, "expired_sessions": expired_sessions.count(), "expired_challenges": expired_challenges.count()}
+    if apply:
+        expired_sessions.delete(synchronize_session=False)
+        expired_challenges.delete(synchronize_session=False)
+        db.commit()
+    else:
+        db.rollback()
+    return result

@@ -73,6 +73,7 @@ export default function ReportPage() {
   const selectedFinding = findings.find(f => String(f.id) === params.get('finding'))
   const reviewFilter = params.get('review') || 'all'
   const [reviewBusy, setReviewBusy] = useState(false)
+  const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null)
   const traceLinks = useMemo(() => report.data?.links ?? [], [report.data?.links])
   const loading = report.isPending
   const updateParams = (values: Record<string, string>) => setParams(previous => { const next = new URLSearchParams(previous); Object.entries(values).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key)); return next }, { replace: true })
@@ -116,6 +117,20 @@ export default function ReportPage() {
     } catch (e) {
       setActionError(apiError(e))
     } finally { setReviewBusy(false) }
+  }
+
+  const downloadReportJson = async () => {
+    setActionError('')
+    try {
+      if (!report.data?.run?.has_report) return
+      const response = await historyApi.exportReport(report.data.run.id)
+      const url = window.URL.createObjectURL(response.data)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = `report_${projectId}_${report.data.run.id.slice(0, 8)}.json`
+      anchor.click()
+      window.URL.revokeObjectURL(url)
+    } catch (error) { setActionError(apiError(error, 'Export failed. Please try again.')) }
   }
 
   const downloadTraceability = async () => {
@@ -239,6 +254,10 @@ export default function ReportPage() {
               <Download className="mr-1.5 h-3.5 w-3.5" />
               Traceability CSV
             </Button>
+            <Button variant="outline" size="sm" disabled={!report.data?.run?.has_report} onClick={downloadReportJson}>
+              <Download className="mr-1.5 h-3.5 w-3.5" />
+              Report JSON
+            </Button>
           </div>
         </div>
       )}
@@ -312,19 +331,19 @@ export default function ReportPage() {
       {activeTab === 'findings' && (
         <div className="space-y-3">
           {/* Findings Filter Bar */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
             <SearchInput
               aria-label="Search findings"
               placeholder="Search findings"
               value={findingSearch}
               onChange={e => setFindingSearch(e.target.value)}
-              containerClassName="flex-1 max-w-md"
+              containerClassName="flex-1 min-w-0 sm:min-w-[14rem] max-w-md"
               className="h-8 text-xs"
             />
 
             <select aria-label="Review state" className="max-w-full border rounded px-2 text-sm bg-secondary" value={reviewFilter} onChange={e => updateParams({ review: e.target.value })}><option value="all">All reviews</option><option value="needs_review">Needs review</option><option value="accepted">Accepted findings</option><option value="dismissed">Dismissed findings</option></select>
 
-            <div className="flex flex-wrap items-center gap-1 border border-border rounded p-0.5 bg-secondary text-xs font-mono">
+            <div className="flex flex-wrap items-center gap-1 border border-border rounded p-0.5 bg-secondary text-xs font-mono sm:ml-auto">
               {(['all', 'critical', 'major', 'minor', 'info'] as const).filter(sev => sev === 'all' || severityCounts[sev] || severityFilter === sev).map(sev => {
                 const count = sev === 'all' ? findings.length : (severityCounts[sev] || 0)
                 const active = severityFilter === sev
@@ -387,11 +406,17 @@ export default function ReportPage() {
           {report.data?.run?.has_report && <ManualTrace runId={report.data.run.id} saved={() => queryClient.invalidateQueries({ queryKey: ['project-report', projectId] })} />}
           <p className="text-muted-foreground">Confirm evidence-backed links or reject incorrect mappings. Similarity is not a probability; decisions do not rewrite the published score.</p>
           <Button variant="outline" disabled={reviewBusy || !filteredTraceLinks.some(t => t.status === 'suggested' && !t.is_stale)} onClick={async () => {
-            setReviewBusy(true); setActionError('')
-            try { for (const link of filteredTraceLinks.filter(t => t.status === 'suggested' && !t.is_stale)) await historyApi.decision(report.data!.run!.id, { target_type: 'trace', target_id: link.id, status: 'confirmed', expected_decision_id: report.data!.reviews.find(r => r.trace_id === link.id)?.id || 0 }) }
+            const pending = filteredTraceLinks.filter(t => t.status === 'suggested' && !t.is_stale)
+            setReviewBusy(true); setBulkProgress({ done: 0, total: pending.length }); setActionError('')
+            try {
+              for (const [index, link] of pending.entries()) {
+                await historyApi.decision(report.data!.run!.id, { target_type: 'trace', target_id: link.id, status: 'confirmed', expected_decision_id: report.data!.reviews.find(r => r.trace_id === link.id)?.id || 0 })
+                setBulkProgress({ done: index + 1, total: pending.length })
+              }
+            }
             catch (error) { setActionError(apiError(error, 'Bulk review stopped. Saved decisions remain; refresh before retrying.')) }
-            finally { await queryClient.invalidateQueries({ queryKey: ['project-report', projectId] }); setReviewBusy(false) }
-          }}>Confirm visible suggested links</Button>
+            finally { await queryClient.invalidateQueries({ queryKey: ['project-report', projectId] }); setBulkProgress(null); setReviewBusy(false) }
+          }}>{bulkProgress ? `Confirming ${bulkProgress.done} / ${bulkProgress.total}…` : 'Confirm visible suggested links'}</Button>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1 border border-border rounded p-0.5 bg-secondary text-xs font-mono">
               {(['all', 'suggested', 'confirmed', 'rejected', 'stale'] as const).filter(status => status === 'all' || traceStatusCounts[status] || traceFilter === status).map(status => {

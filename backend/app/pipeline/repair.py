@@ -142,6 +142,9 @@ async def agentic_repair_loop(findings, db=None, project_id=None, *, requirement
                              rewrite_semantic_review=semantic, rewrite_context=repair_context)
                 if all(checks.values()):
                     break
+                if rewrite == original.strip():
+                    # Provider declined to change the requirement; repeating wastes budget.
+                    break
                 flaws = [name for name, passed in checks.items() if not passed] + [f["explanation"] for f in issues]
             except (LostLease, JobCancelled):
                 raise

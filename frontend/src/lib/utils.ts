@@ -112,6 +112,17 @@ export function formatDate(date: string | Date): string {
   })
 }
 
+export function formatEvidence(evidence?: Record<string, unknown>, origin?: string): string {
+  if (!evidence) return origin ? origin.replace(/_/g, ' ') : 'No evidence recorded'
+  if (typeof evidence.note === 'string' && evidence.note.trim()) return evidence.note
+  const parts: string[] = []
+  if (typeof evidence.method === 'string') parts.push(evidence.method.replace(/_/g, ' '))
+  if (typeof evidence.authored_id === 'string' && evidence.authored_id) parts.push(`ID ${evidence.authored_id}`)
+  if (typeof evidence.similarity === 'number') parts.push(`similarity ${evidence.similarity.toFixed(2)}`)
+  if (Array.isArray(evidence.path) && evidence.path.length) parts.push(`${evidence.path.length}-hop path`)
+  return parts.length ? parts.join(' · ') : (origin ? origin.replace(/_/g, ' ') : 'Evidence recorded')
+}
+
 export function formatRelativeDate(date: string | Date): string {
   if (!date) return '—'
   const now = new Date()
